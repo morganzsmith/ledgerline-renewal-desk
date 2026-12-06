@@ -9,7 +9,17 @@ commands and their output are quoted below.
 - **Blocker 2 (B10)** is fixed. The model's text may no longer contain numbers, amounts or dates written as words; money talk in emails ("free", "price", "credit", "quote", "same rate"); or another plan's name. The plan check also covers person edits. All 5 audit sentences, plus 8 more, are now blocked end to end in live mode (`tests/test_guardrail.py`).
 - **Major 3** is fixed. When the reply-by date would fall less than 7 days after the email is written, it says "reply before your renewal on …" instead, and an invoice date already passed reads "shortly" (`draft/fill.py`, `_timing_sentences`).
 - **Major 7** is fixed. The app runs headless, so there's no first-run email prompt. The README gives the uv install line and explains the Python 3.9 error.
-- **Still open:** Blocker 1 (B5, discount phrasings in AM edits) and the other items below.
+- **Blocker 1 (B5)** is fixed. Every sentence a person adds or changes is checked against a broader list of discount hints (`draft/guardrail.py:131`, `edit_discount_hits`), and any hit sends the edit to Maya or Daniel. The list covers:
+  - percentage or amount off, a lower or below-list price;
+  - special, loyalty or legacy pricing;
+  - free months or seats, "on us", half price;
+  - waive, credit, refund or rebate;
+  - matching or beating a quote, covering the difference;
+  - a price lock, or skipping the increase;
+  - keeping the old price when it rises, or promising today's price beyond this renewal.
+
+  All 6 audit phrasings and 21 more are routed to Maya or Daniel. Seven ordinary sentences still pass, including "no change to your price" when the price really isn't changing, "free training session" and "I'm free on Tuesday". Unedited drafts are never flagged.
+- **Still open:** the other items below. Neither blocker remains.
 
 Line references below are to the audited commit `fd2197d`.
 

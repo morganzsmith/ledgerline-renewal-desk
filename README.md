@@ -39,7 +39,7 @@ in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "
 box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
 shows that date's renewal queue, built only from data known on that day.
 
-Tests: `pytest -q` (185 tests, about 90 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
+Tests: `pytest -q` (224 tests, about 95 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
 `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 

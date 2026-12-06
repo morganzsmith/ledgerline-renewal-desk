@@ -329,3 +329,110 @@ def test_close_renewal_asks_for_reply_before_the_renewal_date(live, world):
     assert "renewal invoice shortly" in body
     assert "October 31, 2026" not in body
     assert drafts["C1182"].status == "ready_to_send"
+
+
+# ---- Audit Blocker 1: anything an AM adds that implies a discount goes to Maya or Daniel ----
+
+AM_DISCOUNT_EDITS = [
+    # SHIP_PROMPT list
+    "We can offer 10% off this renewal.",
+    "We can do ten percent off for you.",
+    "We'll take $500 off your renewal.",
+    "We'll knock 200 dollars off the invoice.",
+    "We can waive the platform fee this year.",
+    "We can offer you a reduced rate.",
+    "There's a complimentary month for you.",
+    "We'll match their price.",
+    "We have special pricing for long-standing customers.",
+    "We can do a lower rate this year.",
+    # audit B5: these slipped through before the fix
+    "We'll add one month free.",
+    "We'll keep you on your current pricing for another year.",
+    "We'll match whatever Clio quoted you.",
+    "We'll cover the difference for the first year.",
+    "Your first quarter is half price.",
+    "The extra seats are on us.",
+    # more of the same, in other words
+    "Here's a $500 credit toward next year.",
+    "We'll refund last month's invoice.",
+    "Your first month is free.",
+    "Two extra seats for free.",
+    "We'll hold off on the increase until next year.",
+    "We can lock your price for three years.",
+    "You'll get our loyalty rate.",
+    "We can beat any competitor's quote.",
+    "We'll meet you halfway on the price.",
+    "Let's call it 5 percent less than list.",
+    "A 12.5% reduction applies.",
+]
+
+AM_EDITS_THAT_MUST_PASS = [
+    "There's no change to your price this year.",   # true: C1185's price isn't changing
+    "Your price stays the same.",
+    "Feel free to reply with any questions.",
+    "Happy to set up a free training session for your team.",
+    "I'm free on Tuesday if a call helps.",
+    "Let me know if you'd like to add seats before the renewal.",
+    "Thanks again for a good year working together.",
+]
+
+
+def _edit(w, cid, sentence):
+    from draft.pipeline import recheck_edited
+    dr = w.drafts[cid]
+    body = dr.body.replace("Thanks,", sentence + "\n\nThanks,")
+    return recheck_edited(dr, w.dossiers[cid], w.assessments[cid], w.cfg, dr.subject, body, w.names)
+
+
+@pytest.fixture(scope="module")
+def today():
+    from world import load_world
+    return load_world("2026-10-31", "mock")
+
+
+@pytest.mark.parametrize("sentence", AM_DISCOUNT_EDITS)
+def test_am_edit_implying_a_discount_goes_to_maya_or_daniel(today, sentence):
+    g, discount = _edit(today, "C1185", sentence)
+    assert discount and not g.passed, (sentence, g.failures)
+
+
+@pytest.mark.parametrize("sentence", AM_EDITS_THAT_MUST_PASS)
+def test_ordinary_am_edits_still_pass(today, sentence):
+    g, discount = _edit(today, "C1185", sentence)
+    assert g.passed and not discount, (sentence, g.failures)
+
+
+def test_keeping_the_old_price_goes_to_maya_when_the_price_rises():
+    """On an account moving up to the 2025 list, 'your price stays the same' is a discount."""
+    from world import load_world
+    w = load_world("2024-11-30", "mock")
+    up = [c for c, d in w.drafts.items() if d.variant == "price_uplift" and d.status != "no_email"]
+    assert up
+    for s in ["Your price stays the same.", "There's no change to your price this year.",
+              "We'll keep you on your existing rate."]:
+        g, discount = _edit(w, up[0], s)
+        assert discount, (up[0], s, g.failures)
+
+
+def test_template_wording_is_never_mistaken_for_an_am_discount(today):
+    """Only added or changed sentences are scanned: approving any unedited draft is clean."""
+    from draft.pipeline import recheck_edited
+    for cid, dr in today.drafts.items():
+        if dr.status == "no_email":
+            continue
+        g, discount = recheck_edited(dr, today.dossiers[cid], today.assessments[cid], today.cfg,
+                                     dr.subject, dr.body, today.names)
+        assert g.passed and not discount, (cid, g.failures)
+
+
+@pytest.mark.parametrize("sentence", ["We'll add one month free.", "The extra seats are on us.",
+                                      "Here's a $500 credit toward next year."])
+def test_review_store_holds_these_for_maya_or_daniel(today, sentence, tmp_path):
+    from review_store import GateError, ReviewStore
+    store = ReviewStore(today.as_of, tmp_path / "state.json")
+    dr = today.drafts["C1185"]
+    d = store.approve(today, "C1185", "Maria Yardley", dr.subject,
+                      dr.body.replace("Thanks,", sentence + "\n\nThanks,"))
+    assert d.status == "discount_pending" and not store.outbox
+    with pytest.raises(GateError):
+        store.approve_discount(today, "C1185", "Maria Yardley")

@@ -92,9 +92,12 @@ def recheck_edited(draft: EmailDraft, d: Dossier, a: Assessment, cfg: dict, subj
                    other_names: set[str] = frozenset()) -> tuple[GuardrailResult, bool]:
     """A person edited the draft: run the final-draft checks again (Phase 4 review page).
     Returns (result, discount_added). Discount wording added by a person goes to Maya/Daniel."""
-    from draft.guardrail import check_final
+    from draft.guardrail import check_final, edit_discount_hits
     facts = build_facts(d, a, draft.to or Recipient(), cfg)
     fails = check_final(subject, body, facts, other_names)
+    # Anything the person added that hints at special terms goes to Maya or Daniel (audit Blocker 1).
+    for hit in edit_discount_hits(f"{draft.subject}\n{draft.body}", f"{subject}\n{body}", facts):
+        fails.append(f"discount language added by a person ({hit})")
     discount = any(f.startswith("discount language") or "below" in f for f in fails)
     return GuardrailResult(passed=not fails, failures=fails), discount
 

@@ -379,3 +379,28 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   The README says to open http://localhost:8501, adds the uv install line, and explains the
   Python 3.9 pip error.
 - **Tests:** 162 → 185, all passing.
+
+## 2026-12-06 — Discount wording in AM edits goes to Maya or Daniel (AUDIT Blocker 1)
+- **The problem.** An AM's edit went to Maya or Daniel only when it matched the general discount word list.
+  "We'll add one month free", "keep you on your current pricing", "match whatever Clio quoted", "cover
+  the difference", "half price" and "the extra seats are on us" could all be sent with no approval.
+- **The fix.** Each sentence the AM added or changed (compared with the draft) is checked against a
+  broader list:
+  - percentage or amount off, in digits or words ("ten percent", "200 dollars");
+  - a lower, reduced or below-list price; special, loyalty, legacy or "best" pricing;
+  - free months, seats or "for free"; "on us"; half price;
+  - waive, write off, credit, refund or rebate;
+  - matching or beating a quote, covering the difference, meeting halfway;
+  - a price lock, or skipping or delaying the increase.
+  Any hit sends the edit to Maya or Daniel.
+- **"Your price stays the same"** is allowed when the price really isn't changing. It goes to Maya or
+  Daniel when the account is moving up to the 2025 list, or when it promises today's price beyond
+  this renewal ("for another year", "going forward").
+- **Only the added sentences are scanned,** so the template's own words ("the same $68 per seat") never
+  trigger it. A test approves every unedited draft to prove it.
+- **False alarms found and fixed while testing:** "free" alone flagged "free training session" and
+  "I'm free on Tuesday", so now it counts only next to something we charge for. "knock 200 dollars
+  off" was missed because the amount pattern only knew "$200". Both are fixed.
+- **Limit:** still a word list. A determined rewording could get past it, so it backs up the person
+  approving rather than replacing them.
+- **Tests:** 185 → 224, all passing. Self-checks: 12/12.

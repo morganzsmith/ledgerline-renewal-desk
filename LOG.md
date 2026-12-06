@@ -212,3 +212,4 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 3. **Dispute rules are unmeasured** (4 months of ticket history). Precision was checked by eye on 44 hits, with one known miss (T880432).
 4. **There's no login on the reviewer picker.**
 5. **Legal's open questions** (DATA_FLOW.md §5): Bedrock under the AWS agreement, a DPA, retention, server-side fallback.
+- **Transcript committed with the project lead's account email replaced by `[user email]`** (their decision), including one partial match inside a grep command. Otherwise verbatim; every line is still valid JSON. The copy runs up to the commit and doesn't include the final messages of the session.

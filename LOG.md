@@ -280,3 +280,8 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Design choice:** it's **one shared date**, kept in session state (`as_of_value`). Every page's data, the review state file and the self-checks depend on it. Separate dates per page would let, for example, the Review page approve a different day's queue than the one shown on Renewal queue. Changing it on any page changes it everywhere, and visiting a page without the box (Settings) doesn't reset it.
 - **Gotcha:** Streamlit drops a widget's state on runs where it isn't drawn. So the shared value lives in a separate session key, and each page's box writes to it through `on_change`.
 - 1 new test (150 total): the box is on each data page and not in the sidebar, a change follows to the other pages, and it survives a visit to Settings.
+
+## 2026-12-06 — Development auto sign-in (requested by the project lead)
+- **The project lead doesn't want to sign in while iterating,** until they do a full demo. `LEDGERLINE_AUTO_SIGN_IN=<work email>` signs that account in without a password. It's an environment variable, not config, so the committed default still opens on the sign-in page. An unknown email is ignored. The sidebar says "Signed in automatically". **Sign out** really signs out for the rest of the session, so the sign-in and approver switch can still be shown.
+- The running demo server is started with `maria.yardley@ledgerline.example`.
+- 1 new test (151 total). COMPLIANCE.md notes the variable must never be set on a shared deployment.

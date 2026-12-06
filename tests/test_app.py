@@ -267,3 +267,26 @@ def test_as_of_box_is_on_each_data_page_not_the_sidebar_and_is_shared():
     a.sidebar.radio[0].set_value("Renewal queue").run()     # ...doesn't reset the date
     assert a.date_input(key="as_of").value == date(2025, 6, 1)
     assert len(a.dataframe[0].value) == n
+
+
+def test_auto_sign_in_only_when_set_and_sign_out_still_works(monkeypatch):
+    monkeypatch.delenv("LEDGERLINE_AUTO_SIGN_IN", raising=False)
+    a = AppTest.from_file("../app.py", default_timeout=120)
+    a.run()
+    assert not a.sidebar.radio                                       # default: sign-in page
+    monkeypatch.setenv("LEDGERLINE_AUTO_SIGN_IN", "nobody@ledgerline.example")
+    a = AppTest.from_file("../app.py", default_timeout=120)
+    a.run()
+    assert not a.sidebar.radio                                       # unknown email: ignored
+    monkeypatch.setenv("LEDGERLINE_AUTO_SIGN_IN", "maria.yardley@ledgerline.example")
+    a = AppTest.from_file("../app.py", default_timeout=120)
+    a.run()
+    assert not a.exception and a.sidebar.radio
+    side = " ".join(m.value for m in a.sidebar.markdown) + " ".join(c.value for c in a.sidebar.caption)
+    assert "Maria Yardley" in side and "Signed in automatically" in side
+    [b for b in a.sidebar.button if b.label == "Sign out"][0].click().run()
+    assert not a.sidebar.radio                                       # sign out really signs out
+    a.text_input[0].input("daniel.banerjee@ledgerline.example")
+    a.text_input[1].input(DEMO_PW)
+    a.button[0].click().run()
+    assert any("Daniel Banerjee" in m.value for m in a.sidebar.markdown)

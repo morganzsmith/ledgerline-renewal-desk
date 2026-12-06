@@ -1,7 +1,7 @@
 # Compliance checklist: every non-negotiable, where it is enforced, and the test that holds it
 
 Checked against the code at the Phase 6 commit. "Enforced" means the code path that makes the rule hold;
-"Test" means the test that fails if it stops holding. Run `pytest -q` (150 tests).
+"Test" means the test that fails if it stops holding. Run `pytest -q` (151 tests).
 
 | # | Rule (CLAUDE.md / kickoff) | Status | Enforced in | Test |
 |---|---|---|---|---|
@@ -30,6 +30,8 @@ Checked against the code at the Phase 6 commit. "Enforced" means the code path t
   salted PBKDF2 hashes, lockout after 5 failures), and only a signed-in Maya or Daniel sees the discount
   release (`tests/test_app.py::test_only_signed_in_approver_sees_discount_release`). But the accounts and the
   shared demo password are fictional and published in the README, so it protects nothing. Real use needs SSO.
+  A development shortcut, `LEDGERLINE_AUTO_SIGN_IN`, skips the sign-in for one named account. It's off unless set,
+  and must never be set on a shared deployment.
 - **Discount wording is caught by a pattern list.** An unusual phrasing ("we'll cover the difference") could
   get past it. The token-by-token number check is the backstop: any changed price or total blocks the draft.
 - **The live model path has never made a real API call** (no credentials here); it is tested with a fake

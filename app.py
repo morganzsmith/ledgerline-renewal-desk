@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 from datetime import date
@@ -13,7 +14,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-from auth import Throttle, authenticate
+from auth import Throttle, authenticate, demo_user
 from selfcheck import run_selfchecks
 from queue_filters import FLAG_ORDER, account_flags, any_flag, matches
 from draft.egress import live_calls_allowed
@@ -56,6 +57,7 @@ def sign_in_page():
             if user:
                 th.success()
                 st.session_state["user"] = user
+                st.session_state.pop("signed_out", None)
                 st.rerun()
             th.fail()
             if th.locked_for():
@@ -64,6 +66,12 @@ def sign_in_page():
                 st.error("That email and password don't match a Renewal Desk account.")
 
 
+# Development shortcut: LEDGERLINE_AUTO_SIGN_IN=<work email> skips the sign-in page. Off unless set; after
+# "Sign out" the session shows the sign-in page as normal.
+AUTO = demo_user(os.environ.get("LEDGERLINE_AUTO_SIGN_IN"))
+if "user" not in st.session_state and AUTO and not st.session_state.get("signed_out"):
+    st.session_state["user"] = AUTO
+    st.session_state["auto_signed_in"] = True
 if "user" not in st.session_state:
     sign_in_page()
     st.stop()
@@ -73,8 +81,12 @@ reviewer = USER.name
 # ------------------------------------------------------------------ sidebar
 st.sidebar.title("Renewal Desk")
 st.sidebar.write(f"Signed in as **{USER.name}**  \n{USER.title}")
+if st.session_state.get("auto_signed_in"):
+    st.sidebar.caption("Signed in automatically (LEDGERLINE_AUTO_SIGN_IN). Unset it for the full demo.")
 if st.sidebar.button("Sign out"):
     del st.session_state["user"]
+    st.session_state.pop("auto_signed_in", None)
+    st.session_state["signed_out"] = True
     st.rerun()
 # One as-of date for the whole app (every page's data depends on it). Each page shows the box in its own
 # filter area; changing it on any page changes it everywhere.

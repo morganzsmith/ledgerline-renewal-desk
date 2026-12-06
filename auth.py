@@ -65,6 +65,16 @@ def users(path: str | None = None) -> dict[str, dict]:
     return _load(path or str(ROOT / "auth_users.yaml"))
 
 
+def demo_user(email: str | None, path: str | None = None) -> User | None:
+    """For development only: the account named by LEDGERLINE_AUTO_SIGN_IN, without a password.
+    Off unless that environment variable is set; an unknown or inactive email is ignored."""
+    email = (email or "").strip().lower()
+    u = users(path).get(email) if email else None
+    if not u or not u.get("active", True):
+        return None
+    return User(email=email, name=u["name"], title=u["title"], employee_id=u["employee_id"], role=u["role"])
+
+
 def authenticate(email: str, password: str, path: str | None = None) -> User | None:
     """Same work and same answer for an unknown email and a wrong password."""
     email = (email or "").strip().lower()

@@ -47,6 +47,10 @@ The app opens on a sign-in page. The accounts are **fictional** Ledgerline emplo
 
 Five wrong attempts lock the form for 30 seconds.
 
+For development only, `LEDGERLINE_AUTO_SIGN_IN=maria.yardley@ledgerline.example streamlit run app.py -- --mock`
+skips the sign-in page (the sidebar says so). It's off unless the variable is set, and **Sign out** still
+returns to the sign-in page. Leave it unset for the full demo.
+
 ## Demo walkthrough (about 5 minutes)
 
 Sign in as **maria.yardley@ledgerline.example**.

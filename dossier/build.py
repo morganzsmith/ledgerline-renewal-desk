@@ -108,8 +108,9 @@ def _contract_history(dr: DataRoom, cid: str, row) -> ContractHistory:
         p, c = prev.iloc[0], cur.iloc[0]
         h.prior_seats = int(p.seats)
         h.prior_price_per_seat = float(p.price_per_seat_per_month)
-        h.price_rise = c.price_per_seat_per_month > p.price_per_seat_per_month
-        h.seat_cut = c.seats < p.seats
+        # bool(): pandas comparisons give numpy bools, which break JSON output (cli.py dossier crashed)
+        h.price_rise = bool(c.price_per_seat_per_month > p.price_per_seat_per_month)
+        h.seat_cut = bool(c.seats < p.seats)
         h.plan_change = c.plan != p.plan
         h.seats_change = int(c.seats - p.seats)
     return h

@@ -456,3 +456,15 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Tests:** each of the six accounts signs in with one click, and all eight pages render with no
   exception; the password form still works when hosted; the panel shows only when hosted. 231 → 240,
   all passing. Self-checks: 12/12.
+
+## 2026-12-06 — Bug: `python cli.py dossier` crashed for most accounts
+- **Found while building the text snapshot.** `price_rise` and `seat_cut` are set after the dossier
+  is built, so Pydantic never checks their type. They kept pandas' numpy booleans, and converting
+  to JSON failed for 86 of the 98 renewals in today's queue. `python cli.py dossier C1030`, a
+  command listed in the README, crashed with `PydanticSerializationError`.
+- **Missed until now** because the app never turns a dossier into JSON, and no test ran that CLI
+  command.
+- **Fix:** cast both flags to plain `bool` (`dossier/build.py`). Values are unchanged, and the committed
+  backtest still matches the code.
+- **New tests** (`tests/test_serialise.py`): every dossier and assessment converts to JSON on three
+  dates, and the CLI command runs.

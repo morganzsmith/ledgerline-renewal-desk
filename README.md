@@ -18,7 +18,9 @@ streamlit run app.py -- --mock
 ```
 
 `--mock` uses canned prose for the model's parts, so nothing leaves the machine. Mock is also the default
-in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "today".
+in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "today". Each page has an **As of**
+box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
+shows that date's renewal queue, built only from data known on that day.
 
 Tests: `pytest -q`. Command line: `python cli.py queue`, `python cli.py dossier C1030`,
 `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`

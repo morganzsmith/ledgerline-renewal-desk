@@ -274,3 +274,9 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Tests:** 15 new (149 total). For each critical check, a test breaks the function it protects and confirms the check catches it.
 - **Dead end:** the first "mock outbox" check asserted the `anthropic` package wasn't loaded in mock mode. That failed in the test session, where the live-path tests load it legitimately, and could do the same in a long-running app. "Loaded" isn't "called". Replaced with a behavioural check: generate a mock draft with a client that raises on any use.
 - **Cost:** the test suite now takes about 38 s (was 19 s). The self-check tests each build a fresh world, because they break it on purpose.
+
+## 2026-12-06 — As-of box moved into each page's filter area (requested by the project lead)
+- **Where it is now:** the sidebar date box is gone. Every data page (Renewal queue, Ready to send, Account, Review, Outbox, Finance handoff, Metrics, Self-checks) has an "As of" box in its filter row. Settings has none.
+- **Design choice:** it's **one shared date**, kept in session state (`as_of_value`). Every page's data, the review state file and the self-checks depend on it. Separate dates per page would let, for example, the Review page approve a different day's queue than the one shown on Renewal queue. Changing it on any page changes it everywhere, and visiting a page without the box (Settings) doesn't reset it.
+- **Gotcha:** Streamlit drops a widget's state on runs where it isn't drawn. So the shared value lives in a separate session key, and each page's box writes to it through `on_change`.
+- 1 new test (150 total): the box is on each data page and not in the sidebar, a change follows to the other pages, and it survives a visit to Settings.

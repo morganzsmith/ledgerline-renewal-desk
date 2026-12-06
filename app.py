@@ -76,7 +76,21 @@ st.sidebar.write(f"Signed in as **{USER.name}**  \n{USER.title}")
 if st.sidebar.button("Sign out"):
     del st.session_state["user"]
     st.rerun()
-as_of = st.sidebar.date_input("As of", value=date.fromisoformat(CFG["default_as_of"]))
+# One as-of date for the whole app (every page's data depends on it). Each page shows the box in its own
+# filter area; changing it on any page changes it everywhere.
+st.session_state.setdefault("as_of_value", date.fromisoformat(CFG["default_as_of"]))
+as_of = st.session_state["as_of_value"]
+
+
+def _set_as_of():
+    if st.session_state.get("as_of"):
+        st.session_state["as_of_value"] = st.session_state["as_of"]
+
+
+def as_of_box(where=st):
+    where.date_input("As of", value=st.session_state["as_of_value"], key="as_of", on_change=_set_as_of,
+                     help=f"Show renewals due in the {CFG['renewal_window_days']} days after this date, using only "
+                          "data known on it. Applies to every page.")
 page = st.sidebar.radio("Page", ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks", "Settings"])
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
@@ -161,7 +175,8 @@ if page == "Renewal queue":
     acts = c2.multiselect("Next action", list(ACTION_LABEL.values()), placeholder="All", key="f_act")
     plans = c3.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="f_plan")
     bands = c4.multiselect("Risk band", ["high", "medium", "low"], placeholder="All", key="f_band")
-    c5, c6, c7 = st.columns([2, 1, 1])
+    c5, c6, c7, c8 = st.columns([2, 1, 1, 1])
+    as_of_box(c8)
     flags_on = c5.multiselect("Has any of these flags", flag_names, placeholder="Any or none", key="f_flags")
     max_days = c6.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
                          key="f_days")
@@ -196,7 +211,8 @@ elif page == "Ready to send":
                      "seat_change": "Seat change", "call_invitation": "Call invitation"}
     q = st.text_input("Search", placeholder="Customer, ID, recipient name or email, or subject",
                       key="q_ready")
-    c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
+    c1, c2, c3, c4, c5 = st.columns([2, 1, 1, 1, 1])
+    as_of_box(c5)
     pick = c1.multiselect("Account manager", ams, default=mine, placeholder="All", key="r_am")
     plans = c2.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="r_plan")
     kinds = c3.multiselect("Email type", list(VARIANT_LABEL.values()), placeholder="All", key="r_kind")
@@ -243,7 +259,9 @@ elif page == "Ready to send":
 
 elif page == "Account":
     ids = sorted(W.dossiers, key=lambda c: -W.assessments[c].risk_score)
-    cid = st.selectbox("Account", ids, format_func=lambda c: f"{c} {W.dossiers[c].name} "
+    c1, c2 = st.columns([4, 1])
+    as_of_box(c2)
+    cid = c1.selectbox("Account", ids, format_func=lambda c: f"{c} {W.dossiers[c].name} "
                        f"(risk {W.assessments[c].risk_score}, {ACTION_LABEL[W.assessments[c].next_action.value]})")
     d, a = W.dossiers[cid], W.assessments[cid]
     st.header(f"{d.name} ({cid})")
@@ -312,8 +330,10 @@ elif page == "Account":
 
 elif page == "Review":
     st.header("Review queue")
-    sort = st.radio("Sort by", ["Risk (high first)", "Risk (low first)", "Renewal date", "ARR (high first)",
+    c1, c2 = st.columns([4, 1])
+    sort = c1.radio("Sort by", ["Risk (high first)", "Risk (low first)", "Renewal date", "ARR (high first)",
                                 "Customer A–Z"], horizontal=True, key="rv_sort")
+    as_of_box(c2)
     rv_key = {"Risk (high first)": lambda c: (-W.assessments[c].risk_score, W.dossiers[c].renewal_date),
               "Risk (low first)": lambda c: (W.assessments[c].risk_score, W.dossiers[c].renewal_date),
               "Renewal date": lambda c: (W.dossiers[c].renewal_date, -W.assessments[c].risk_score),
@@ -389,6 +409,7 @@ elif page == "Review":
 
 elif page == "Outbox":
     st.header("Mock outbox")
+    as_of_box(st.columns([4, 1])[1])
     st.caption("Nothing here was sent anywhere. When the customer replies to accept, record it; agreed terms "
                "go to the finance change sheet.")
     if not S.outbox:
@@ -411,6 +432,7 @@ elif page == "Outbox":
 
 elif page == "Finance handoff":
     st.header("Finance change sheet")
+    as_of_box(st.columns([4, 1])[1])
     st.caption("Agreed terms for finance to apply by hand in Stripe. The tool never writes to Stripe or HubSpot.")
     df = change_sheet(W, S.agreements)
     st.dataframe(df, hide_index=True, width="stretch")
@@ -430,6 +452,7 @@ elif page == "Metrics":
     from settings import ROOT
 
     st.header("Metrics")
+    as_of_box(st.columns([4, 1])[1])
     st.subheader("Hours saved: an estimate, not a measurement")
     mix = pd.Series([a.next_action.value for a in W.assessments.values()]).value_counts().to_dict()
     hcfg = copy.deepcopy(CFG)
@@ -485,6 +508,7 @@ elif page == "Metrics":
 
 elif page == "Self-checks":
     st.header("Self-checks")
+    as_of_box(st.columns([4, 1])[1])
     st.caption(f"The app tests its own important functions on the live data and on planted faults (a discount "
                f"slipped into a draft, an email address slipped into a model payload, ...). They run when the "
                f"app loads and again every {CFG['selfcheck']['interval_minutes']} minutes while it's in use. A "

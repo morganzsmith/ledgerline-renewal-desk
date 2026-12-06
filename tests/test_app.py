@@ -240,3 +240,30 @@ def test_healthy_app_shows_self_checks_passed():
     assert any("self-checks passed" in s.value for s in a.sidebar.success)
     a.sidebar.radio[0].set_value("Self-checks").run()
     assert len(a.dataframe[0].value) >= 12 and not a.exception
+
+
+def test_as_of_box_is_on_each_data_page_not_the_sidebar_and_is_shared():
+    from datetime import date
+    a = signed_in()
+    assert not a.sidebar.date_input
+    for page in ("Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff",
+                 "Metrics", "Self-checks"):
+        a.sidebar.radio[0].set_value(page).run()
+        assert a.date_input(key="as_of").value == date(2026, 10, 31), page
+    a.sidebar.radio[0].set_value("Settings").run()
+    assert not a.date_input
+    # change it on one page: every page follows
+    a.sidebar.radio[0].set_value("Renewal queue").run()
+    a.date_input(key="as_of").set_value(date(2025, 6, 1)).run()
+    assert not a.exception
+    assert "as of 2025-06-01" in a.header[0].value
+    n = len(a.dataframe[0].value)
+    assert n and n != 98
+    for page in ("Ready to send", "Review", "Account"):
+        a.sidebar.radio[0].set_value(page).run()
+        assert a.date_input(key="as_of").value == date(2025, 6, 1), page
+        assert not a.exception
+    a.sidebar.radio[0].set_value("Settings").run()          # a page without the box...
+    a.sidebar.radio[0].set_value("Renewal queue").run()     # ...doesn't reset the date
+    assert a.date_input(key="as_of").value == date(2025, 6, 1)
+    assert len(a.dataframe[0].value) == n

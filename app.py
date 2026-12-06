@@ -287,17 +287,26 @@ elif page == "Account":
 
 elif page == "Review":
     st.header("Review queue")
+    sort = st.radio("Sort by", ["Risk (high first)", "Risk (low first)", "Renewal date", "ARR (high first)",
+                                "Customer A–Z"], horizontal=True, key="rv_sort")
+    rv_key = {"Risk (high first)": lambda c: (-W.assessments[c].risk_score, W.dossiers[c].renewal_date),
+              "Risk (low first)": lambda c: (W.assessments[c].risk_score, W.dossiers[c].renewal_date),
+              "Renewal date": lambda c: (W.dossiers[c].renewal_date, -W.assessments[c].risk_score),
+              "ARR (high first)": lambda c: -W.dossiers[c].arr,
+              "Customer A–Z": lambda c: W.dossiers[c].name.lower()}[sort]
     pending, done = [], []
-    for cid in sorted(W.dossiers, key=lambda c: -W.assessments[c].risk_score):
+    for cid in sorted(W.dossiers, key=rv_key):
         a, dr, dec = W.assessments[cid], W.drafts.get(cid), S.decisions.get(cid)
         needs = a.next_action.value != "send" or (dr and dr.status in ("blocked", "needs_review"))
         if dec and dec.status == "discount_pending":
-            pending.insert(0, cid)
+            pending.insert(sum(1 for p in pending if S.decisions.get(p) and
+                               S.decisions[p].status == "discount_pending"), cid)  # pinned on top, in sort order
         elif needs and not dec:
             pending.append(cid)
         elif needs:
             done.append(cid)
-    st.caption(f"{len(pending)} waiting · {len(done)} decided. Edits re-run the guardrail check; "
+    st.caption(f"{len(pending)} waiting · {len(done)} decided. Discount approvals stay on top whatever the "
+               f"sort. Edits re-run the guardrail check; "
                f"discount wording added by a person goes to {' or '.join(DISCOUNT_APPROVERS)}.")
     for cid in pending:
         d, a = W.dossiers[cid], W.assessments[cid]

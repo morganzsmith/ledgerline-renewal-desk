@@ -247,3 +247,8 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **New sort option** "Risk (high first)", with ties broken by renewal date. Each email's heading now shows its risk score and band. Expanding it lists the risk drivers, labelled "none needs a person", because these accounts passed every review gate.
 - **Why it matters:** ready-to-send accounts can still carry risk points (late payer, falling usage, detractor NPS) that don't trigger review. Sorting by risk lets an AM read those emails first.
 - 1 new test (133 total).
+
+## 2026-12-06 — Sort control on the Review page (requested by the project lead)
+- **The page already listed accounts highest-risk first, but the order was fixed.** It now has a sort control: Risk (high first, the default), Risk (low first), Renewal date, ARR, Customer A–Z. Ties break by renewal date or risk.
+- **Discount approvals stay pinned on top** whatever the sort, because they block a send and only Maya or Daniel can clear them. Before, each new one was inserted at position 0, so several would have listed in reverse order. Now they keep the chosen sort among themselves.
+- 1 new test (134 total). It uses a risk-0 account with a pending discount, so "stays on top under Risk (high first)" is really checked.

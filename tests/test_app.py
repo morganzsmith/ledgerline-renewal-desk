@@ -172,3 +172,36 @@ def test_ready_sort_by_risk():
     assert not a.exception
     risks = [int(re.search(r"· risk (\d+) \(", e.label).group(1)) for e in a.expander]
     assert len(risks) == 54 and risks == sorted(risks, reverse=True) and risks[0] > risks[-1]
+
+
+def _review_items(a):
+    import re
+    out = []
+    for e in a.expander:
+        m = re.search(r"^\[(.+?)\] (C\d+) .* · risk (\d+) · renews (\S+)", e.label)
+        if m:
+            out.append((m.group(1), m.group(2), int(m.group(3)), m.group(4)))
+    return out
+
+
+def test_review_sort_by_risk_both_ways_and_discount_pinned(tmp_path, monkeypatch):
+    from review_store import ReviewStore
+    from world import load_world
+    monkeypatch.setenv("LEDGERLINE_STATE_DIR", str(tmp_path))
+    w = load_world(mode="mock")
+    ReviewStore(w.as_of).approve(w, "C1037", "Maria Yardley",          # a low-risk account
+                                 body=w.draft("C1037").body.replace("Thanks,", "We can do 10% off.\n\nThanks,"))
+    a = signed_in()
+    a.sidebar.radio[0].set_value("Review").run()
+    items = _review_items(a)                                            # default: risk high first
+    assert items[0][0] == "DISCOUNT APPROVAL" and items[0][1] == "C1037"
+    risks = [r for t, _, r, _ in items[1:]]
+    assert len(risks) > 30 and risks == sorted(risks, reverse=True)
+    a.radio(key="rv_sort").set_value("Risk (low first)").run()
+    items = _review_items(a)
+    assert items[0][1] == "C1037"
+    risks = [r for t, _, r, _ in items[1:]]
+    assert risks == sorted(risks)
+    a.radio(key="rv_sort").set_value("Renewal date").run()
+    dates = [d for *_, d in _review_items(a)[1:]]
+    assert dates == sorted(dates) and not a.exception

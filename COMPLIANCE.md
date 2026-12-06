@@ -1,7 +1,7 @@
 # Compliance checklist: every non-negotiable, where it is enforced, and the test that holds it
 
 Checked against the code at the Phase 6 commit. "Enforced" means the code path that makes the rule hold;
-"Test" means the test that fails if it stops holding. Run `pytest -q` (133 tests).
+"Test" means the test that fails if it stops holding. Run `pytest -q` (134 tests).
 
 | # | Rule (CLAUDE.md / kickoff) | Status | Enforced in | Test |
 |---|---|---|---|---|

@@ -63,7 +63,8 @@ Sign in as **maria.yardley@ledgerline.example**.
 4. **Account → C1469 Kingsway Engineering Group** (Finance first). One $5,100 payment (INV-25469) arrived
    but was never matched. The tool shows it as *paid but unmatched*, not overdue; a second invoice
    really is overdue.
-5. **Review → C1096 Duarte Strategy** (Enterprise, rank 3, Call + review). See why a person is needed,
+5. **Review → C1096 Duarte Strategy** (Enterprise, rank 3, Call + review). The review queue sorts by risk
+   (high or low first), renewal date, ARR or name; discount approvals stay on top. See why a person is needed,
    open the **Call prep brief** (risk drivers, offer, right-size option for the AM only, objections,
    what not to offer), then **Approve & send** the call invitation. Try editing the body to add
    "10% off": it goes to **Maya Lindqvist or Daniel Banerjee** instead of sending. **Sign out**, sign

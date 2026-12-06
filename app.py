@@ -13,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 from auth import Throttle, authenticate
+from queue_filters import FLAG_ORDER, account_flags, any_flag, matches
 from draft.egress import live_calls_allowed
 from handoff import change_sheet, change_sheet_markdown
 from review_store import DISCOUNT_APPROVERS, GateError, ReviewStore
@@ -96,8 +97,9 @@ def queue_frame() -> pd.DataFrame:
         dr = W.drafts.get(cid)
         rows.append({
             "renews": d.renewal_date, "id": cid, "customer": d.name, "AM": d.account_manager,
-            "plan": d.plan, "seats": d.seats, "ARR": d.arr, "risk": a.risk_score,
-            "action": ACTION_LABEL[a.next_action.value],
+            "plan": d.plan, "seats": d.seats, "ARR": d.arr, "risk": a.risk_score, "band": a.risk_band,
+            "action": ACTION_LABEL[a.next_action.value], "days": d.days_to_renewal,
+            "flags": ", ".join(account_flags(d, a, CFG)),
             "draft": dr.status if dr else "not drafted (live)",
             "why a person": "; ".join(a.review_reasons) or "-",
             "decision": decision_label(cid),
@@ -126,13 +128,33 @@ if page == "Renewal queue":
     st.header(f"Renewal queue: {len(W.dossiers)} renewals in the next {CFG['renewal_window_days']} days "
               f"(as of {W.as_of})")
     df = queue_frame()
-    c1, c2 = st.columns(2)
-    ams = c1.multiselect("Account manager", sorted(df.AM.unique()), default=sorted(df.AM.unique()))
-    acts = c2.multiselect("Next action", list(ACTION_LABEL.values()), default=list(ACTION_LABEL.values()))
-    view = df[df.AM.isin(ams) & df.action.isin(acts)].sort_values(["risk", "renews"], ascending=[False, True])
+    flag_names = [f"Top {CFG['top_n_by_arr']}" if f == "Top 50" else f for f in FLAG_ORDER]
+    q = st.text_input("Search", placeholder="Customer name, ID, account manager or flag (e.g. 'duarte', "
+                      "'C1030', 'nadia dispute')", key="q_queue")
+    c1, c2, c3, c4 = st.columns(4)
+    ams = c1.multiselect("Account manager", sorted(df.AM.unique()), placeholder="All", key="f_am")
+    acts = c2.multiselect("Next action", list(ACTION_LABEL.values()), placeholder="All", key="f_act")
+    plans = c3.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="f_plan")
+    bands = c4.multiselect("Risk band", ["high", "medium", "low"], placeholder="All", key="f_band")
+    c5, c6, c7 = st.columns([2, 1, 1])
+    flags_on = c5.multiselect("Has any of these flags", flag_names, placeholder="Any or none", key="f_flags")
+    max_days = c6.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
+                         key="f_days")
+    undecided = c7.toggle("Hide decided", key="f_undecided")
+    keep = df.apply(lambda r: matches(q, r["id"], r["customer"], r["AM"], r["plan"], r["action"], r["flags"]),
+                    axis=1)
+    keep &= df.days <= max_days
+    keep &= df["flags"].apply(lambda f: any_flag(f.split(", ") if f else [], flags_on))
+    for col, sel in (("AM", ams), ("action", acts), ("plan", plans), ("band", bands)):
+        if sel:
+            keep &= df[col].isin(sel)
+    if undecided:
+        keep &= df.decision == ""
+    view = df[keep].sort_values(["risk", "renews"], ascending=[False, True])
+    st.caption(f"Showing **{len(view)}** of {len(df)} renewals · ARR ${view.ARR.sum():,.0f}")
     st.dataframe(view, hide_index=True, width="stretch",
                  column_config={"ARR": st.column_config.NumberColumn(format="$%d")})
-    counts = df.action.value_counts()
+    counts = view.action.value_counts()
     st.caption(" · ".join(f"{k}: {counts.get(k, 0)}" for k in ACTION_LABEL.values())
                + ". Emails that need no person are on the **Ready to send** page; the rest are on **Review**.")
 
@@ -144,12 +166,35 @@ elif page == "Ready to send":
                "custom price, and the guardrail check passed. Read the email, then approve with one click. "
                "Sending goes to the mock outbox.")
     ams = sorted({W.dossiers[c].account_manager for c in all_ready})
-    mine = [USER.name] if USER.name in ams else ams
-    pick = st.multiselect("Account manager", ams, default=mine)
-    shown = sorted((c for c in waiting if W.dossiers[c].account_manager in pick),
-                   key=lambda c: W.dossiers[c].renewal_date)
+    mine = [USER.name] if USER.name in ams else []
+    VARIANT_LABEL = {"standard": "Standard renewal", "price_uplift": "2025 price uplift",
+                     "seat_change": "Seat change", "call_invitation": "Call invitation"}
+    q = st.text_input("Search", placeholder="Customer, ID, recipient name or email, or subject",
+                      key="q_ready")
+    c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
+    pick = c1.multiselect("Account manager", ams, default=mine, placeholder="All", key="r_am")
+    plans = c2.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="r_plan")
+    kinds = c3.multiselect("Email type", list(VARIANT_LABEL.values()), placeholder="All", key="r_kind")
+    max_days = c4.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
+                         key="r_days")
+    sort = st.radio("Sort by", ["Renewal date", "ARR (high first)", "Customer A–Z"], horizontal=True,
+                    key="r_sort")
+
+    def keep(c):
+        d, dr = W.dossiers[c], W.drafts[c]
+        return ((not pick or d.account_manager in pick) and (not plans or d.plan in plans)
+                and (not kinds or VARIANT_LABEL.get(dr.variant, dr.variant) in kinds)
+                and d.days_to_renewal <= max_days
+                and matches(q, c, d.name, d.account_manager, dr.subject,
+                            f"{dr.to.first_name} {dr.to.last_name}", dr.to.email))
+    sort_key = {"Renewal date": lambda c: W.dossiers[c].renewal_date,
+                "ARR (high first)": lambda c: -W.dossiers[c].arr,
+                "Customer A–Z": lambda c: W.dossiers[c].name.lower()}[sort]
+    shown = sorted(filter(keep, waiting), key=sort_key)
+    st.caption(f"Showing **{len(shown)}** of {len(waiting)} waiting · ARR "
+               f"${sum(W.dossiers[c].arr for c in shown):,.0f}")
     if not shown:
-        st.info("Nothing waiting for the selected account managers.")
+        st.info("Nothing matches the search and filters.")
     for cid in shown:
         d, dr = W.dossiers[cid], W.drafts[cid]
         col1, col2 = st.columns([5, 1])

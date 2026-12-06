@@ -49,10 +49,14 @@ Five wrong attempts lock the form for 30 seconds.
 
 Sign in as **maria.yardley@ledgerline.example**.
 
-1. **Renewal queue.** 98 renewals, sorted by risk, filterable by AM and next action. Each row shows the
-   next action and why a person is needed. No sending happens here.
-2. **Ready to send.** The emails that need no person, filtered to your own accounts by default. Open
-   **C1002 Quill + Ingram Architects**, read the email, and **Approve & send** (one click).
+1. **Renewal queue.** 98 renewals, sorted by risk. Each row shows the next action, the flags and why a
+   person is needed. No sending happens here. **Search** by customer, ID, AM or flag (try `nadia dispute`),
+   and filter by AM, next action, plan, risk band, flags (e.g. *Dispute*, *Overdue*, *Late payer*),
+   days to renewal, or hide decided ones.
+2. **Ready to send.** The emails that need no person, filtered to your own accounts by default. Search by
+   customer, ID, recipient name or email, or subject; filter by AM, plan, email type and days to renewal;
+   sort by renewal date, ARR or name. Open **C1002 Quill + Ingram Architects**, read the email, and
+   **Approve & send** (one click).
 3. **Account → C1030 Mercer & Banerjee LLP** (risk 100, Hold). The overdue invoice INV-25718 is the same
    invoice the customer disputed in a support ticket, so it says *do not chase*. The price rose last
    time and NPS fell from 9 to 7. No email is drafted.

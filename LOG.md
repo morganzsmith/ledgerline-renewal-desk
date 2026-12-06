@@ -228,3 +228,17 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - 2 new tests (126 total): no send buttons on the queue, and the ready page defaults to the signed-in AM.
 
 **Correction to the Phase 6 entry above.** It said the README demo's stale facts were fixed (C1030 "risk 100", C1469's full name). **They weren't.** The scripted replacement searched for `**C1030 …**`, but the bold in the README starts at `**Account → …`, so nothing matched. The script didn't check, and neither did I. Fixed now and verified by grep. I also checked every other scripted doc/code edit from this session: all the others applied.
+
+## 2026-12-06 — Search and filters on both queue pages (requested by the project lead)
+- **Renewal queue:**
+  - **Search:** every word must match the customer, ID, AM, plan, action or flags. Case and punctuation are ignored. It runs locally.
+  - **Filters:** AM, next action, plan, risk band, "has any of these flags", renews within N days, hide decided.
+  - **New columns:** risk band, days to renewal, flags (Enterprise, Top 50, Growth 25+, Dispute, Escalation, Overdue, Paid but unmatched, Late payer (12m), 2024 price → uplift, Custom price, Low seat use, Usage falling, Competitor mention, Data issue).
+  - **Footer:** a count and ARR of what's shown.
+- **Ready to send:**
+  - **Search:** customer, ID, AM, subject, recipient name and email.
+  - **Filters:** AM (defaults to the signed-in AM), plan, email type, renews within N days.
+  - **Sort:** renewal date, ARR or name.
+- `queue_filters.py` holds the logic, UI-free. 6 new tests (132 total).
+- **Bug found while writing them:** the app tests read and could write the **real demo state** in `out/`. A test expected 54 waiting emails and saw 53, because C1002 had been approved in the running demo at 12:52. A session-wide fixture now points every test at a temp folder. The demo state file was checked unchanged before and after the run.
+- **Small one:** `df.flags` is a built-in pandas attribute (DataFrame.flags), so the "flags" column must be read as `df["flags"]`.

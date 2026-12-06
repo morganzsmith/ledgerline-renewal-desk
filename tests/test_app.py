@@ -116,3 +116,48 @@ def test_queue_page_has_no_send_buttons_and_ready_page_defaults_to_my_accounts(a
     assert at.multiselect[0].value == ["Maria Yardley"]
     labels = [e.label for e in at.expander]
     assert labels and all("Maria Yardley" in x for x in labels)
+
+
+def _queue_rows(a):
+    return a.dataframe[0].value
+
+
+def test_queue_search_and_filters(at):
+    at.sidebar.radio[0].set_value("Renewal queue").run()
+    at.text_input(key="q_queue").input("duarte").run()
+    rows = _queue_rows(at)
+    assert list(rows.id) == ["C1096"]
+    at.text_input(key="q_queue").input("").run()
+    at.multiselect(key="f_act").set_value(["Hold"]).run()
+    assert set(_queue_rows(at).id) == {"C1030", "C1203"}
+    at.multiselect(key="f_act").set_value([]).run()
+    at.multiselect(key="f_flags").set_value(["Dispute"]).run()
+    rows = _queue_rows(at)
+    assert len(rows) and rows["flags"].str.contains("Dispute").all()
+    at.multiselect(key="f_flags").set_value([]).run()
+    at.multiselect(key="f_plan").set_value(["Enterprise"]).run()
+    at.slider(key="f_days").set_value(30).run()
+    rows = _queue_rows(at)
+    assert (rows.plan == "Enterprise").all() and (rows.days <= 30).all()
+    at.multiselect(key="f_plan").set_value([]).run()
+    at.slider(key="f_days").set_value(90).run()
+    assert len(_queue_rows(at)) == 98
+    assert not at.exception
+
+
+def test_ready_search_filters_and_sort():
+    a = signed_in()
+    a.sidebar.radio[0].set_value("Ready to send").run()
+    a.multiselect(key="r_am").set_value([]).run()           # all AMs
+    all_labels = [e.label for e in a.expander]
+    assert len(all_labels) == 54
+    a.text_input(key="q_ready").input("quill").run()
+    assert [e.label for e in a.expander] and all("Quill" in x for x in [e.label for e in a.expander])
+    a.text_input(key="q_ready").input("anders.wexler").run()   # recipient email
+    assert any("C1002" in e.label for e in a.expander)
+    a.text_input(key="q_ready").input("").run()
+    a.multiselect(key="r_plan").set_value(["Core"]).run()
+    assert all(", " in e.label and "· Core," in e.label for e in a.expander)
+    a.multiselect(key="r_plan").set_value([]).run()
+    a.radio(key="r_sort").set_value("ARR (high first)").run()
+    assert not a.exception

@@ -103,7 +103,13 @@ def as_of_box(where=st):
     where.date_input("As of", value=st.session_state["as_of_value"], key="as_of", on_change=_set_as_of,
                      help=f"Show renewals due in the {CFG['renewal_window_days']} days after this date, using only "
                           "data known on it. Applies to every page.")
-page = st.sidebar.radio("Page", ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks", "Settings"])
+PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks",
+         "Settings"]
+page = st.sidebar.segmented_control("Page", PAGES, default="Renewal queue", required=True, key="page",
+                                    width="stretch")
+if page is None:  # required=True stops a click from emptying it; if it's ever empty, stay on the last page
+    page = st.session_state.get("last_page", PAGES[0])
+st.session_state["last_page"] = page
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
 st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the tool books no calls. "

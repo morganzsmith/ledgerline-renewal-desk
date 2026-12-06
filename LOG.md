@@ -285,3 +285,9 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **The project lead doesn't want to sign in while iterating,** until they do a full demo. `LEDGERLINE_AUTO_SIGN_IN=<work email>` signs that account in without a password. It's an environment variable, not config, so the committed default still opens on the sign-in page. An unknown email is ignored. The sidebar says "Signed in automatically". **Sign out** really signs out for the rest of the session, so the sign-in and approver switch can still be shown.
 - The running demo server is started with `maria.yardley@ledgerline.example`.
 - 1 new test (151 total). COMPLIANCE.md notes the variable must never be set on a shared deployment.
+
+## 2026-12-06 — Page navigation is a segmented control (requested by the project lead)
+- **The change:** the sidebar "Page" radio buttons are now a segmented control (`required=True`, full sidebar width). The page radios in the app tests became `segmented_control(key="page")`.
+- **Edge case found by the test:** Streamlit's test harness can force the control to empty, and the app then rendered a blank page. A browser click can't do that with `required=True`, but the app now falls back to the last page shown instead of a blank one.
+- **Left as radio buttons:** the "Sort by" choices on Ready to send and Review, which are on-page options rather than navigation.
+- 1 new test (152 total).

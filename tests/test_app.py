@@ -255,7 +255,8 @@ def test_as_of_box_is_on_each_data_page_not_the_sidebar_and_is_shared():
     a.sidebar.segmented_control(key="page").set_value("Renewal queue").run()
     a.date_input(key="as_of").set_value(date(2025, 6, 1)).run()
     assert not a.exception
-    assert "as of 2025-06-01" in a.header[0].value
+    assert a.header[0].value == "Renewal queue"
+    assert any("as of 2025-06-01" in m.value for m in a.markdown)
     n = len(a.dataframe[0].value)
     assert n and n != 98
     for page in ("Ready to send", "Review", "Account"):

@@ -1,0 +1,14 @@
+# Ledgerline Renewal Desk: a light business theme. Change base to "dark" for a dark theme.
+[theme]
+base = "light"
+primaryColor = "#1F4E8C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F9"
+textColor = "#1B2433"
+font = "sans-serif"
+
+[client]
+toolbarMode = "viewer"      # no "Deploy" button or developer menu in the demo
+
+[browser]
+gatherUsageStats = false

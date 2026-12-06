@@ -320,3 +320,19 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   - The finance-note effect dominates because late payers are 38% of renewals and 75% of them pay late again. It's also the effect we know least about.
 - **On the Metrics page:** sliders for the three effects, the result with a range, each action's contribution, a sensitivity table and one fictional year. It's labelled "A simulation, not evidence", as a warning rather than a red error so it isn't mistaken for a self-check failure. CLI: `python cli.py simulate` (writes `out/simulated_renewals.csv`).
 - 9 new tests (161 total). The suite now takes about 87 s, because the simulation tests rebuild the backtest instead of reading `out/`.
+
+## 2026-12-06 — Professional look for the demo
+- **Theme:** `.streamlit/config.toml` sets a light business theme (navy primary colour) and hides Streamlit's Deploy button and developer menu (`toolbarMode = "viewer"`).
+- **Layout:**
+  - Each page has a title and a one-line description.
+  - The Renewal queue has a row of key figures: renewals, ARR up for renewal, ready to send, need a person, high risk.
+  - Filters sit in a bordered panel.
+  - Metrics show as bordered tiles, with no arrows on informational deltas ("12 days" isn't a rise).
+- **Tables:**
+  - Readable column names, dates as "Nov 12, 2026", ARR in whole dollars, and risk as a bar.
+  - The Account dossier is a two-column Signal/Value table instead of raw Python lists.
+  - Settings show pricing, thresholds, risk points and AI settings as tables instead of JSON.
+- **Sidebar:** a Ledgerline brand mark and a signed-in user card.
+- **Buttons:** Approve & send is primary, with an icon.
+- **Checked in a browser:** headless-Chrome screenshots of every page, with no exceptions. The first pass found cut-off key figures ("$2,077,…"), arrows on informational deltas, cents on ARR, a clipped dossier table and NPS shown as "7.0". All fixed and re-checked.
+- **Correction:** COMPLIANCE.md cited `app.py:350` for the Growth threshold on Settings. That line had drifted earlier to the Account page. It now points to the threshold tile again.

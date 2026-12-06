@@ -23,7 +23,26 @@ from review_store import DISCOUNT_APPROVERS, GateError, ReviewStore
 from settings import load_config
 from world import load_world
 
-st.set_page_config(page_title="Ledgerline Renewal Desk", layout="wide")
+st.set_page_config(page_title="Ledgerline Renewal Desk", page_icon=":material/autorenew:", layout="wide")
+st.markdown("""<style>
+.block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1500px; }
+h1, h2, h3 { letter-spacing: -0.01em; }
+h2 { font-weight: 650; }
+[data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 10px;
+    padding: 12px 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+[data-testid="stMetricValue"] { font-size: 1.7rem; }
+[data-testid="stMetricValue"] > div { overflow: visible; text-overflow: clip; }
+[data-testid="stMetricLabel"] p { font-size: 0.8rem; color: #5B6575; text-transform: uppercase;
+    letter-spacing: 0.04em; }
+[data-testid="stExpander"] details { border-radius: 10px; }
+.ll-brand { font-weight: 700; font-size: 1.15rem; color: #1F4E8C; letter-spacing: -0.01em; }
+.ll-brand small { display: block; font-weight: 500; font-size: 0.78rem; color: #5B6575;
+    letter-spacing: 0.06em; text-transform: uppercase; }
+.ll-user { background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 10px; padding: 10px 12px;
+    margin: 6px 0 4px 0; font-size: 0.9rem; line-height: 1.35; }
+.ll-user span { color: #5B6575; font-size: 0.82rem; }
+.ll-sub { color: #5B6575; margin-top: -0.6rem; margin-bottom: 1rem; }
+</style>""", unsafe_allow_html=True)
 
 CFG = load_config()
 MODE = "mock" if "--mock" in sys.argv else "live" if "--live" in sys.argv else CFG["ai"]["mode"]
@@ -79,11 +98,12 @@ USER = st.session_state["user"]
 reviewer = USER.name
 
 # ------------------------------------------------------------------ sidebar
-st.sidebar.title("Renewal Desk")
-st.sidebar.write(f"Signed in as **{USER.name}**  \n{USER.title}")
+st.sidebar.markdown('<div class="ll-brand">Ledgerline<small>Renewal Desk</small></div>', unsafe_allow_html=True)
+st.sidebar.markdown(f'<div class="ll-user">Signed in as <b>{USER.name}</b><br><span>{USER.title}</span></div>',
+                    unsafe_allow_html=True)
 if st.session_state.get("auto_signed_in"):
     st.sidebar.caption("Signed in automatically (LEDGERLINE_AUTO_SIGN_IN). Unset it for the full demo.")
-if st.sidebar.button("Sign out"):
+if st.sidebar.button("Sign out", icon=":material/logout:"):
     del st.session_state["user"]
     st.session_state.pop("auto_signed_in", None)
     st.session_state["signed_out"] = True
@@ -126,9 +146,9 @@ if page is None:  # required=True stops a click from emptying it; if it's ever e
     page = st.session_state.get("last_page", PAGES[0])
 st.session_state["last_page"] = page
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
-st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
-st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the tool books no calls. "
-                   "Sending goes to a mock outbox.")
+st.sidebar.caption(f"**AI:** {MODE} mode. {'Live calls allowed: ' + why if ok else why}  \n"
+                   "**Read-only:** nothing is written to Stripe or HubSpot, no calls are booked, and sending "
+                   "goes to a mock outbox.")
 
 W = get_world(as_of.isoformat(), MODE)
 S = ReviewStore(W.as_of)
@@ -157,6 +177,16 @@ else:
     st.sidebar.success(f"✓ {SC.summary()}")
 
 
+def page_header(title: str, subtitle: str = ""):
+    st.header(title)
+    if subtitle:
+        st.markdown(f'<div class="ll-sub">{subtitle}</div>', unsafe_allow_html=True)
+
+
+def money0(x) -> str:
+    return f"${x:,.0f}"
+
+
 def decision_label(cid: str) -> str:
     d = S.decisions.get(cid)
     return "" if not d else f"{d.status} ({d.reviewer})"
@@ -177,6 +207,25 @@ def queue_frame() -> pd.DataFrame:
             "decision": decision_label(cid),
         })
     return pd.DataFrame(rows)
+
+
+QUEUE_COLUMNS = {
+    "renews": st.column_config.DateColumn("Renews", format="MMM D, YYYY"),
+    "id": st.column_config.TextColumn("ID", width="small"),
+    "customer": st.column_config.TextColumn("Customer", width="medium"),
+    "AM": st.column_config.TextColumn("Account manager"),
+    "plan": st.column_config.TextColumn("Plan", width="small"),
+    "seats": st.column_config.NumberColumn("Seats", width="small"),
+    "ARR": st.column_config.NumberColumn("ARR", format="$%,.0f"),
+    "risk": st.column_config.ProgressColumn("Risk", min_value=0, max_value=100, format="%d", width="small"),
+    "band": st.column_config.TextColumn("Band", width="small"),
+    "action": st.column_config.TextColumn("Next action"),
+    "days": st.column_config.NumberColumn("Days left", width="small"),
+    "flags": st.column_config.TextColumn("Flags", width="large"),
+    "draft": st.column_config.TextColumn("Draft"),
+    "why a person": st.column_config.TextColumn("Why a person is needed", width="large"),
+    "decision": st.column_config.TextColumn("Decision"),
+}
 
 
 def why_box(cid: str):
@@ -218,10 +267,10 @@ def simulation_section(bt):
     sm, contrib, cohort, sens = _simulate(tuple(sorted(eff.items())), len(bt))
     m = st.columns(3)
     m[0].metric("Clean without tool (simulated)", f"{sm['no_tool']:.1%}",
-                f"history: {sm['calibration_hist']:.1%}", delta_color="off")
+                f"history: {sm['calibration_hist']:.1%}", delta_color="off", delta_arrow="off")
     m[1].metric("Clean with tool (simulated)", f"{sm['with_tool']:.1%}")
     m[2].metric("Change", f"{sm['diff_points']:+.1f} points",
-                f"90% of simulated years: {sm['diff_p05']:+.1f} to {sm['diff_p95']:+.1f}", delta_color="off")
+                f"90% of simulated years: {sm['diff_p05']:+.1f} to {sm['diff_p95']:+.1f}", delta_color="off", delta_arrow="off")
     st.caption(f"{CFG['simulation']['runs']} simulated years of {CFG['simulation']['renewals_per_month']} renewals a "
                f"month. Each fictional renewal gets the same random draw with and without the tool, so the "
                f"difference is the tool's assumed effect alone. Contribution of each action alone: "
@@ -236,18 +285,25 @@ def simulation_section(bt):
 
 # ------------------------------------------------------------------ pages
 if page == "Renewal queue":
-    st.header(f"Renewal queue: {len(W.dossiers)} renewals in the next {CFG['renewal_window_days']} days "
-              f"(as of {W.as_of})")
     df = queue_frame()
+    page_header("Renewal queue", f"{len(W.dossiers)} renewals due in the next {CFG['renewal_window_days']} days, "
+                                 f"as of {W.as_of}")
+    k = st.columns(5)
+    k[0].metric("Renewals", len(df))
+    k[1].metric("ARR up for renewal", money0(df.ARR.sum()))
+    k[2].metric("Ready to send", int((df.action == "Ready to send").sum()))
+    k[3].metric("Need a person", int((df.action != "Ready to send").sum()))
+    k[4].metric("High risk", int((df.band == "high").sum()))
+    panel = st.container(border=True)
     flag_names = [f"Top {CFG['top_n_by_arr']}" if f == "Top 50" else f for f in FLAG_ORDER]
-    q = st.text_input("Search", placeholder="Customer name, ID, account manager or flag (e.g. 'duarte', "
-                      "'C1030', 'nadia dispute')", key="q_queue")
-    c1, c2, c3, c4 = st.columns(4)
+    q = panel.text_input("Search", placeholder="Customer name, ID, account manager or flag (e.g. 'duarte', "
+                         "'C1030', 'nadia dispute')", key="q_queue", icon=":material/search:")
+    c1, c2, c3, c4 = panel.columns(4)
     ams = c1.multiselect("Account manager", sorted(df.AM.unique()), placeholder="All", key="f_am")
     acts = c2.multiselect("Next action", list(ACTION_LABEL.values()), placeholder="All", key="f_act")
     plans = c3.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="f_plan")
     bands = c4.multiselect("Risk band", ["high", "medium", "low"], placeholder="All", key="f_band")
-    c5, c6, c7, c8 = st.columns([2, 1, 1, 1])
+    c5, c6, c7, c8 = panel.columns([2, 1, 1, 1])
     as_of_box(c8)
     flags_on = c5.multiselect("Has any of these flags", flag_names, placeholder="Any or none", key="f_flags")
     max_days = c6.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
@@ -264,8 +320,7 @@ if page == "Renewal queue":
         keep &= df.decision == ""
     view = df[keep].sort_values(["risk", "renews"], ascending=[False, True])
     st.caption(f"Showing **{len(view)}** of {len(df)} renewals · ARR ${view.ARR.sum():,.0f}")
-    st.dataframe(view, hide_index=True, width="stretch",
-                 column_config={"ARR": st.column_config.NumberColumn(format="$%d")})
+    st.dataframe(view, hide_index=True, width="stretch", height=520, column_config=QUEUE_COLUMNS)
     counts = view.action.value_counts()
     st.caption(" · ".join(f"{k}: {counts.get(k, 0)}" for k in ACTION_LABEL.values())
                + ". Emails that need no person are on the **Ready to send** page; the rest are on **Review**.")
@@ -273,26 +328,25 @@ if page == "Renewal queue":
 elif page == "Ready to send":
     all_ready = [c for c in W.dossiers if W.drafts.get(c) and W.drafts[c].status == "ready_to_send"]
     waiting = [c for c in all_ready if c not in S.decisions]
-    st.header(f"Ready to send: {len(waiting)} waiting")
-    st.caption("No person-needed flag on these: not a call account, no dispute, escalation, overdue invoice or "
-               "custom price, and the guardrail check passed. Read the email, then approve with one click. "
-               "Sending goes to the mock outbox.")
+    page_header("Ready to send", f"{len(waiting)} emails waiting. None needs a person: no call account, "
+                                 "dispute, escalation, overdue invoice or custom price, and each passed the "
+                                 "guardrail check. Read, then approve with one click (mock outbox).")
+    panel = st.container(border=True)
     ams = sorted({W.dossiers[c].account_manager for c in all_ready})
     mine = [USER.name] if USER.name in ams else []
     VARIANT_LABEL = {"standard": "Standard renewal", "price_uplift": "2025 price uplift",
                      "seat_change": "Seat change", "call_invitation": "Call invitation"}
-    q = st.text_input("Search", placeholder="Customer, ID, recipient name or email, or subject",
-                      key="q_ready")
-    c1, c2, c3, c4, c5 = st.columns([2, 1, 1, 1, 1])
+    q = panel.text_input("Search", placeholder="Customer, ID, recipient name or email, or subject",
+                         key="q_ready", icon=":material/search:")
+    c1, c2, c3, c4, c5 = panel.columns([2, 1, 1, 1, 1])
     as_of_box(c5)
     pick = c1.multiselect("Account manager", ams, default=mine, placeholder="All", key="r_am")
     plans = c2.multiselect("Plan", ["Core", "Growth", "Enterprise"], placeholder="All", key="r_plan")
     kinds = c3.multiselect("Email type", list(VARIANT_LABEL.values()), placeholder="All", key="r_kind")
     max_days = c4.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
                          key="r_days")
-    sort = st.radio("Sort by", ["Renewal date", "Risk (high first)", "ARR (high first)", "Customer A–Z"],
-                    horizontal=True,
-                    key="r_sort")
+    sort = panel.radio("Sort by", ["Renewal date", "Risk (high first)", "ARR (high first)", "Customer A–Z"],
+                       horizontal=True, key="r_sort")
 
     def keep(c):
         d, dr = W.dossiers[c], W.drafts[c]
@@ -319,7 +373,8 @@ elif page == "Ready to send":
             if a.drivers:
                 st.caption("Risk drivers (none needs a person): " + "; ".join(h.reason for h in a.drivers))
             st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})\n\n{dr.body}")
-        if col2.button("Approve & send", key=f"q_{cid}", disabled=SEND_OFF):
+        if col2.button("Approve & send", key=f"q_{cid}", disabled=SEND_OFF, type="primary",
+                       icon=":material/send:", width="stretch"):
             S.approve(W, cid, reviewer)
             st.rerun()
     sent = [c for c in all_ready if c in S.decisions]
@@ -336,21 +391,22 @@ elif page == "Account":
     cid = c1.selectbox("Account", ids, format_func=lambda c: f"{c} {W.dossiers[c].name} "
                        f"(risk {W.assessments[c].risk_score}, {ACTION_LABEL[W.assessments[c].next_action.value]})")
     d, a = W.dossiers[cid], W.assessments[cid]
-    st.header(f"{d.name} ({cid})")
+    page_header(d.name, f"{cid} · {d.plan} · account manager {d.account_manager} · renews {d.renewal_date}")
     why_box(cid)
-    m = st.columns(6)
+    m = st.columns([1, 0.8, 1.2, 1.4, 1, 0.9])
     m[0].metric("Plan", d.plan)
     m[1].metric("Seats", d.seats)
-    m[2].metric("ARR", f"${d.arr:,.0f}")
-    m[3].metric("Renews", str(d.renewal_date), f"{d.days_to_renewal} days", delta_color="off")
-    m[4].metric("Risk", a.risk_score, a.risk_band, delta_color="off")
+    m[2].metric("ARR", money0(d.arr))
+    m[3].metric("Renews", d.renewal_date.strftime("%b %-d, %Y"), f"{d.days_to_renewal} days", delta_color="off", delta_arrow="off")
+    m[4].metric("Risk", a.risk_score, a.risk_band, delta_color="off", delta_arrow="off")
     m[5].metric("ARR rank", d.arr_rank)
 
     left, right = st.columns(2)
     with left:
         st.subheader("Rules that fired")
-        st.dataframe(pd.DataFrame([{"rule": h.code, "points": h.points, "reason": h.reason} for h in a.hits]),
-                     hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame([{"Rule": h.code, "Points": h.points, "Reason": h.reason} for h in a.hits]),
+                     hide_index=True, width="stretch", height=35 * (len(a.hits) + 1) + 3,
+                     column_config={"Reason": st.column_config.TextColumn(width="large")})
         st.subheader("Offer (from code)")
         o = a.offer
         st.write(f"{o.plan}, {o.seats} seats at ${o.unit_price:g}/seat/month"
@@ -367,18 +423,34 @@ elif page == "Account":
         st.subheader("Dossier")
         u = d.usage
         pc = lambda x: "n/a" if x is None else f"{x:+.0%}"  # noqa: E731
-        st.write(f"Seat use: {u.active_users}/{u.seats_licensed} "
-                 f"({(u.seat_utilisation or 0):.0%}); active users 3m/6m: {pc(u.active_users_change_3m)}/"
-                 f"{pc(u.active_users_change_6m)}; logins 3m/6m: {pc(u.logins_change_3m)}/{pc(u.logins_change_6m)}")
-        st.write(f"NPS: {d.nps_latest} ({d.nps_latest_survey}), previous {d.nps_previous}")
-        st.write(f"Last renewal: {d.contract.change_type_raw}, prior ARR {d.contract.prior_arr}, price rise "
-                 f"{d.contract.price_rise}, seat cut {d.contract.seat_cut}")
-        st.write(f"Open tickets: {d.open_tickets} {d.open_tickets_by_priority}; dispute: {d.dispute}; "
-                 f"escalation: {d.escalation}")
-        st.write(f"Overdue: {[(i.invoice_id, i.amount, i.days_past_due) for i in d.overdue_invoices]}; "
-                 f"paid but unmatched: {[(i.invoice_id, i.payment_id) for i in d.unmatched_payments]}")
-        st.write(f"Renewal opportunity: {d.renewal_opportunity_id} ({d.renewal_opportunity_stage}); "
-                 f"competitors: {d.competitor_mentions or 'none'}")
+        yn = lambda x: "Yes" if x else "No"  # noqa: E731
+        facts = [
+            ("Seat use", f"{u.active_users} of {u.seats_licensed} seats active ({(u.seat_utilisation or 0):.0%})"),
+            ("Active users, 3 / 6 months", f"{pc(u.active_users_change_3m)} / {pc(u.active_users_change_6m)}"),
+            ("Logins, 3 / 6 months", f"{pc(u.logins_change_3m)} / {pc(u.logins_change_6m)}"),
+            ("NPS", "none" if d.nps_latest is None else f"{d.nps_latest:.0f} ({d.nps_latest_survey})"
+                    + ("" if d.nps_previous is None else f", previously {d.nps_previous:.0f}")),
+            ("Last renewal", f"{d.contract.change_type_raw or 'n/a'}; prior ARR "
+                             + (money0(d.contract.prior_arr) if d.contract.prior_arr else "n/a")
+                             + f"; price rise {yn(d.contract.price_rise)}; seat cut {yn(d.contract.seat_cut)}"),
+            ("Open tickets", f"{d.open_tickets}"
+                             + (" (" + ", ".join(f"{k} {v}" for k, v in d.open_tickets_by_priority.items()) + ")"
+                                if d.open_tickets_by_priority else "")),
+            ("Billing dispute", yn(d.dispute)),
+            ("Open escalation", yn(d.escalation)),
+            ("Overdue invoices", "; ".join(f"{i.invoice_id} {money0(i.amount)}, {i.days_past_due} days"
+                                           for i in d.overdue_invoices) or "None"),
+            ("Paid but unmatched", "; ".join(f"{i.invoice_id} via {i.payment_id}" for i in d.unmatched_payments)
+                                   or "None"),
+            ("Late payments, last 12 months", str(d.late_payments_last_12m)),
+            ("Renewal opportunity", f"{d.renewal_opportunity_id} ({d.renewal_opportunity_stage})"
+                                    if d.renewal_opportunity_id else "None"),
+            ("Competitor mentions", ", ".join(d.competitor_mentions) or "None"),
+        ]
+        st.dataframe(pd.DataFrame(facts, columns=["Signal", "Value"]), hide_index=True, width="stretch",
+                     height=35 * (len(facts) + 1) + 3,
+                     column_config={"Signal": st.column_config.TextColumn(width="medium"),
+                                    "Value": st.column_config.TextColumn(width="large")})
         if d.data_issues:
             st.error("Data issues: " + "; ".join(d.data_issues))
 
@@ -401,8 +473,11 @@ elif page == "Account":
         st.markdown(b.markdown())
 
 elif page == "Review":
-    st.header("Review queue")
-    c1, c2 = st.columns([4, 1])
+    page_header("Review queue", "Accounts that need a person before anything is sent: call accounts, disputes, "
+                                "escalations, overdue invoices, custom prices, failed guardrail checks and "
+                                "discounts awaiting Maya or Daniel.")
+    panel = st.container(border=True)
+    c1, c2 = panel.columns([4, 1])
     sort = c1.radio("Sort by", ["Risk (high first)", "Risk (low first)", "Renewal date", "ARR (high first)",
                                 "Customer A–Z"], horizontal=True, key="rv_sort")
     as_of_box(c2)
@@ -480,10 +555,11 @@ elif page == "Review":
                                     "note": S.decisions[c].note} for c in done]), hide_index=True, width="stretch")
 
 elif page == "Outbox":
-    st.header("Mock outbox")
-    as_of_box(st.columns([4, 1])[1])
-    st.caption("Nothing here was sent anywhere. When the customer replies to accept, record it; agreed terms "
-               "go to the finance change sheet.")
+    c1, c2 = st.columns([4, 1])
+    with c1:
+        page_header("Mock outbox", "Nothing here was sent anywhere. When the customer replies to accept, record "
+                                   "it here; agreed terms go to the finance change sheet.")
+    as_of_box(c2)
     if not S.outbox:
         st.write("Empty. Approve drafts on the Queue or Review page.")
     for i, m in enumerate(reversed(S.outbox)):
@@ -503,14 +579,18 @@ elif page == "Outbox":
                     st.rerun()
 
 elif page == "Finance handoff":
-    st.header("Finance change sheet")
-    as_of_box(st.columns([4, 1])[1])
-    st.caption("Agreed terms for finance to apply by hand in Stripe. The tool never writes to Stripe or HubSpot.")
+    c1, c2 = st.columns([4, 1])
+    with c1:
+        page_header("Finance change sheet", "Agreed terms for finance to apply by hand in Stripe. The tool never "
+                                            "writes to Stripe or HubSpot.")
+    as_of_box(c2)
     df = change_sheet(W, S.agreements)
     st.dataframe(df, hide_index=True, width="stretch")
     c1, c2 = st.columns(2)
-    c1.download_button("Download CSV", df.to_csv(index=False), f"change_sheet_{W.as_of}.csv", "text/csv")
-    c2.download_button("Download markdown", change_sheet_markdown(df, W.as_of), f"change_sheet_{W.as_of}.md")
+    c1.download_button("Download CSV", df.to_csv(index=False), f"change_sheet_{W.as_of}.csv", "text/csv",
+                       icon=":material/download:", width="stretch")
+    c2.download_button("Download markdown", change_sheet_markdown(df, W.as_of), f"change_sheet_{W.as_of}.md",
+                       icon=":material/description:", width="stretch")
     st.subheader("Finance actions in the renewal window")
     rows = [{"id": c, "customer": W.dossiers[c].name, "AM": W.dossiers[c].account_manager, "note": n}
             for c, a in W.assessments.items() for n in a.finance_notes]
@@ -523,8 +603,11 @@ elif page == "Metrics":
     from backtest.report import hours_saved, summarise, weak_spots, write_outputs
     from settings import ROOT
 
-    st.header("Metrics")
-    as_of_box(st.columns([4, 1])[1])
+    c1, c2 = st.columns([4, 1])
+    with c1:
+        page_header("Metrics", "Maya's two success measures: hours saved for account managers, and the share of "
+                               "renewals that close clean.")
+    as_of_box(c2)
     st.subheader("Hours saved: an estimate, not a measurement")
     mix = pd.Series([a.next_action.value for a in W.assessments.values()]).value_counts().to_dict()
     hcfg = copy.deepcopy(CFG)
@@ -537,10 +620,10 @@ elif page == "Metrics":
     h = hours_saved(mix, hcfg)
     m = st.columns(4)
     m[0].metric("Prep today", f"{h['hours_per_week_today']} h/week", f"{h['minutes_per_renewal_today']:.0f} min/renewal",
-                delta_color="off")
+                delta_color="off", delta_arrow="off")
     m[1].metric("With the tool (est.)", f"{h['hours_per_week_with_tool']} h/week",
-                f"{h['minutes_per_renewal_with_tool']:.0f} min/renewal", delta_color="off")
-    m[2].metric("Saved (est.)", f"{h['hours_saved_per_week']} h/week", "target: 8", delta_color="off")
+                f"{h['minutes_per_renewal_with_tool']:.0f} min/renewal", delta_color="off", delta_arrow="off")
+    m[2].metric("Saved (est.)", f"{h['hours_saved_per_week']} h/week", "target: 8", delta_color="off", delta_arrow="off")
     m[3].metric("Ready to send", f"{mix.get('send', 0)}/{sum(mix.values())}")
     st.caption(f"Today = {CFG['hours_saved']['team_hours_per_week_today']} h/week over "
                f"{CFG['hours_saved']['renewals_per_month']} renewals/month (docs/processes.md). The with-tool figure "
@@ -560,11 +643,11 @@ elif page == "Metrics":
         s = summarise(bt)
         m = st.columns(4)
         m[0].metric("Closed clean (baseline)", f"{s['clean_share']:.0%}",
-                    f"{s['outcome_complete']} renewals", delta_color="off")
+                    f"{s['outcome_complete']} renewals", delta_color="off", delta_arrow="off")
         m[1].metric("Late payment", f"{s['outcome_shares']['late_bad']:.0%}")
         m[2].metric("Churn", f"{s['outcome_shares']['churn']:.0%}")
         m[3].metric("Uplift ARR caught", f"${s['uplift']['arr']:,.0f}", f"{s['uplift']['renewals']} renewals",
-                    delta_color="off")
+                    delta_color="off", delta_arrow="off")
         st.warning("**Where the rules do badly.**\n" + "\n".join(f"- {x}" for x in weak_spots(s)))
         st.write("**By risk band**")
         st.dataframe(s["bands"], width="stretch")
@@ -580,7 +663,7 @@ elif page == "Metrics":
                    "Full report: out/backtest_report.md")
 
 elif page == "Settings":
-    st.header("Settings")
+    page_header("Settings", "Self-checks and every threshold the rules use. Thresholds are changed in config.yaml.")
     st.subheader("Self-checks")
     c1, c2 = st.columns([4, 1])
     as_of_box(c2)
@@ -591,20 +674,43 @@ elif page == "Settings":
     if st.button("Run self-checks now"):
         get_selfcheck.clear()
         st.rerun()
-    st.dataframe(pd.DataFrame([{"": "✅" if r.passed else "❌", "check": r.name, "severity": r.severity,
-                                "result": r.detail, "protects": r.what, "affects": r.affects, "ms": r.ms}
-                               for r in SC.results]), hide_index=True, width="stretch")
+    st.dataframe(pd.DataFrame([{"": "✅" if r.passed else "❌", "Check": r.name, "Severity": r.severity,
+                                "Result": r.detail, "Protects": r.what, "Affects": r.affects, "ms": r.ms}
+                               for r in SC.results]), hide_index=True, width="stretch",
+                 height=35 * (len(SC.results) + 1) + 3,
+                 column_config={"Result": st.column_config.TextColumn(width="large")})
     st.caption("Also from the command line: `python cli.py selfcheck` (exit code 1 on any failure).")
 
     st.subheader("Thresholds (from config.yaml)")
-    st.metric("Growth call threshold (seats)", CFG["growth_call_seat_threshold"])
+    st.metric("Growth call threshold (seats)", CFG["growth_call_seat_threshold"], width="content")
     st.caption("A working rule, not written policy. Growth accounts at or above this seat count get a call "
                "and a person's approval. Change it in config.yaml.")
-    st.write({k: CFG[k] for k in ("renewal_window_days", "overdue_days", "top_n_by_arr",
-                                  "dispute_lookback_days", "default_as_of")})
-    st.subheader("Rules")
-    st.json(CFG["rules"], expanded=False)
+    general = [("Renewal window", f"{CFG['renewal_window_days']} days"),
+               ("Overdue means unpaid more than", f"{CFG['overdue_days']} days past due"),
+               ("Top accounts by ARR (person approves)", f"top {CFG['top_n_by_arr']}"),
+               ("Dispute look-back", f"{CFG['dispute_lookback_days']} days"),
+               ("Default as-of date", str(CFG["default_as_of"]))]
+    st.dataframe(pd.DataFrame(general, columns=["Setting", "Value"]), hide_index=True, width="stretch")
     st.subheader("Pricing")
-    st.json(CFG["pricing"], expanded=False)
+    pr = CFG["pricing"]
+    st.dataframe(pd.DataFrame([{"Plan": p, "2024 list ($/seat/mo)": pr["list_2024"][p],
+                                "2025 list ($/seat/mo)": pr["list_2025"][p],
+                                "Platform fee ($/yr)": pr["platform_fee"].get(p, 0),
+                                "Minimum seats": pr["min_seats"][p]} for p in ("Core", "Growth", "Enterprise")]),
+                 hide_index=True, width="stretch")
+    st.subheader("Rules")
+    rules = {k: v for k, v in CFG["rules"].items() if k != "points"}
+    c1, c2 = st.columns(2)
+    c1.caption("Thresholds")
+    c1.dataframe(pd.DataFrame(list(rules.items()), columns=["Threshold", "Value"]), hide_index=True,
+                 width="stretch")
+    c2.caption("Risk points per signal")
+    c2.dataframe(pd.DataFrame(list(CFG["rules"]["points"].items()), columns=["Signal", "Points"]),
+                 hide_index=True, width="stretch")
     st.subheader("AI")
-    st.json({**CFG["ai"], "mode_this_session": MODE, "model": CFG["model"]}, expanded=False)
+    ai = [("Mode this session", MODE), ("Configured mode", CFG["ai"]["mode"]),
+          ("Data source", CFG["ai"]["data_source"]),
+          ("Legal approval reference", CFG["ai"].get("legal_approval_reference") or "none (real records blocked)"),
+          ("Provider", CFG["ai"]["provider"]), ("Model", CFG["model"]["name"]),
+          ("Server-side fallback", str(CFG["model"].get("server_side_fallback")))]
+    st.dataframe(pd.DataFrame(ai, columns=["Setting", "Value"]), hide_index=True, width="stretch")

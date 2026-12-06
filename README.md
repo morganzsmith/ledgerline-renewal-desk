@@ -8,21 +8,33 @@ Stripe or HubSpot, never books a call, and never offers a discount.
 
 ## Run it (under 5 minutes, no API key needed)
 
-Python 3.11+. A cold `pip install` (no cache) took 17 s on our machine; the app's first page renders in
-about 2 s.
+Two ways, both timed from a fresh clone on 2026-12-06. With **uv**, install took 12 s from an empty download cache, the app was serving 2 s later, and the first page renders in about 2 s.
+
+**With [uv](https://docs.astral.sh/uv/)** (recommended: it fetches Python 3.11 itself if you don't have it):
 
 ```bash
-python3.11 -m venv .venv && source .venv/bin/activate     # or: uv venv --python 3.11 .venv
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/streamlit run app.py -- --mock
+```
+
+**With Python 3.11+ already installed** (check with `python3 --version`; macOS's built-in 3.9 is too old):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py -- --mock
 ```
+
+The app opens at http://localhost:8501 on the sign-in page (accounts below). The Metrics page loads
+instantly: the backtest results are committed in `out/`, and a test fails if they drift from the code.
 
 `--mock` uses canned prose for the model's parts, so nothing leaves the machine. Mock is also the default
 in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "today". Each page has an **As of**
 box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
 shows that date's renewal queue, built only from data known on that day.
 
-Tests: `pytest -q`. Command line: `python cli.py queue`, `python cli.py dossier C1030`,
+Tests: `pytest -q` (162 tests, about 90 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
 `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 
@@ -78,7 +90,7 @@ Sign in as **maria.yardley@ledgerline.example**.
 6. **Outbox → Customer agreed**, then **Finance handoff**: download the CSV and markdown change sheet
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
 7. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
-   Click **Run backtest** once (about 45 s), or run `python cli.py backtest` beforehand.
+   The backtest results ship with the repo; **Re-run backtest** rebuilds them (about 45 s).
    Below it, **Simulation: fictional live renewals** runs 2,000 fictional years of renewals copied from
    2025–26 profiles, with and without the tool. Move the sliders (the *assumed* share of bad outcomes
    each action prevents) to see how the clean-renewal rate responds. It's labelled a simulation, not

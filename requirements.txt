@@ -1,7 +1,10 @@
-pandas>=2.2
-pydantic>=2.6
+# Minimums are the versions the app and its 162 tests were run on (fresh clone, 2026-12-06).
+# The app uses Streamlit features from recent releases (segmented control, metric delta_arrow, ...).
+pandas>=3.0,<4
+numpy>=2.0
+pydantic>=2.6,<3
 pyyaml>=6
-streamlit>=1.35
-anthropic>=0.40
+streamlit>=1.68,<2
+anthropic>=2.0,<3
 python-dotenv>=1.0
 pytest>=8

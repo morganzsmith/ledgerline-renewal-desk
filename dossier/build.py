@@ -125,13 +125,16 @@ def _nps(dr: DataRoom, cid: str, as_of: pd.Timestamp):
     return latest, by.index[-1], prev, (None if prev is None else round(latest - prev, 1))
 
 
-def build_dossiers(as_of, dr: DataRoom, cfg: dict | None = None) -> list[Dossier]:
+def build_dossiers(as_of, dr: DataRoom, cfg: dict | None = None,
+                   customer_ids: set[str] | None = None) -> list[Dossier]:
     cfg = cfg or load_config()
     as_of = _ts(as_of)
     as_of_eod = as_of + pd.Timedelta(hours=23, minutes=59, seconds=59)  # tickets have times
 
     state = rank_top_n(account_state(dr, as_of, cfg), cfg["top_n_by_arr"])
     window = renewal_window(state, as_of, cfg["renewal_window_days"])
+    if customer_ids is not None:  # backtest: only the accounts it needs (rank is still over everyone)
+        window = window[window.customer_id.isin(customer_ids)]
 
     inv, _ = invoice_states(dr.invoices, dr.payments, as_of, cfg["overdue_days"])
     tk = dr.tickets[dr.tickets.created_at <= as_of_eod]
@@ -242,7 +245,7 @@ def build_dossiers(as_of, dr: DataRoom, cfg: dict | None = None) -> list[Dossier
             renewal_opportunity_stage=(o.stage.iloc[-1] if live else "unknown (historical)") if len(o) else None,
             competitor_mentions=sorted(set(comps)),
             data_coverage={
-                "tickets": as_of >= dr.tickets.created_at.min().normalize(),
+                "tickets": not dr.tickets[dr.tickets.created_at < as_of + pd.Timedelta(days=1)].empty,
                 "usage": not dr.usage[dr.usage.month_end <= as_of].empty,
                 "nps": not dr.nps[dr.nps.responded_on <= as_of].empty,
             },

@@ -136,3 +136,48 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - `AppTest.from_file` resolves paths against the test file, not the working directory.
 - The first fresh-env install took 1 s only because uv's cache was warm. A cold `pip install` hasn't been timed, so the "under 5 minutes" README claim is still unverified on a clean machine.
 - First render of the app: 1.5 s (98 dossiers + 98 mock drafts).
+
+## 2026-12-06 — Phase 5: backtest and metrics
+
+**Built:**
+- `backtest/`: replays `build_dossiers` + rules as of 90 days before every renewal from 2023-01 to 2026-10 (1,361 renewals, 831 dates, 42 s). `build_dossiers` gained a `customer_ids` filter so each date builds only the accounts it needs; ARR rank is still computed over everyone.
+- `backtest/report.py`: summary tables, AUC and hours-saved estimate.
+- `cli.py backtest`.
+- Metrics page.
+- 7 new tests (109 total).
+
+**Outcome definitions:**
+- **Churn:** no next term and churn_date = term end + 1. All 1,361 renewals are explained: no unexplained gaps.
+- **Seat cut:** the next term has fewer seats.
+- **Late payment:** an invoice issued in the first 90 days of the new term was received more than 7 days after its due date, is still unpaid more than 7 days past due, or was written off. Uses `payments.received_date`, not `invoices.paid_date`, because that is finance's posting date (up to 23 days later). A test pins this.
+- **Dispute:** the same local ticket rules, within -30/+60 days of the renewal.
+- **Clean:** renewed, not late, no dispute.
+- 29 renewals are too recent to know the outcome and are left out of the rates.
+
+**No look-ahead:** `test_no_future_data_leaks` rebuilds dossiers on a copy of the data room cut off at the as-of date, for 3 dates. Rows after the date are dropped, and later resolutions, payments, applications and closes are blanked. Scores, actions, offers and rule hits match exactly. The test first crashed: the ticket-coverage flag called `.min().normalize()` on an empty table. Fixed. It was a crash, not a leak.
+
+**Results (honest version):**
+- **Baseline: 62% of renewals closed clean.** 2023 64%, 2024 62%, 2025 62%, 2026 59%. **Late payment, at 30%, is the main reason**, ahead of churn (8%) and seat cuts (6%).
+- **The risk score is weak overall.** AUC 0.52 for any bad outcome, which is close to a coin flip. For late payment it's 0.47: *no* predictive value, slightly inverted. Bands do separate churn: high 41%, medium 21%, low 6%.
+- **The score works when it has data.** Churn AUC by year: 0.54 in 2023, 0.50 in 2024, 0.68 in 2025, **0.89 in 2026**. Before 2025 there is no usage, NPS or ticket data, so the score runs on contract signals only. Reading: the usage/NPS rules are useful; the history just can't show it before 2025.
+- **Signals that matter:**
+  - very_low_seat_use: 82% bad, 63% churn or cut;
+  - usage_falling: 63% bad;
+  - nps_falling: 61%;
+  - price_rise_and_unhappy: 58%;
+  - nps_detractor: 55%.
+- **Signals that don't:**
+  - nps_passive and low_seat_use (60-90%) are no worse than baseline.
+  - last_renewal_seat_cut is *better* than baseline (35% bad).
+  - written_off_12m 39%: barely different.
+- **Not in the rules, and the strongest by far: paid late in the 12 months before as-of** (point-in-time: received_date <= as_of). 81% bad vs 19%. 71% go on to pay late vs 3-6%, stable in every year (66-75%). It flags 38% of renewals.
+- **Disputes are unmeasurable.** Only 43 renewals have ticket history around the date (Jul-Oct 2026), with 6 disputes. The backtest says nothing about whether the dispute rules work.
+- **The uplift rule matches history exactly.** 367 renewals in 2025 were on 2024 prices ($283,572 ARR uplift). All 336 that renewed moved to the 2025 list price. No renewal in 2023-24 was "due" (2025 prices weren't in effect yet).
+
+**Hours saved (ESTIMATE, assumptions in config.yaml):**
+- Today: 12 h/week over 35 renewals/month = 89 min/renewal.
+- Assumed minutes with the tool: send 5, review 20, call_review 45, finance_first 15, hold 40. Weighted by today's queue mix, that's 20 min/renewal: **about 9.3 h/week saved**.
+- Sensitivity: if every with-tool figure is 1.5× higher, 7.9 h; 2× higher, 6.5 h. **The 8-hour target holds only if the minute assumptions are no more than about 1.4× too low.** These minutes need timing with real AMs.
+
+**Not done, needs a decision:**
+- Adding "paid late in the last 12 months" as a rule. It would very likely fix the late-payment blind spot. But it's tuned on the same history it would be judged on, and the share routed away from "send" would grow, which cuts hours saved. Raised with the project lead rather than added silently.

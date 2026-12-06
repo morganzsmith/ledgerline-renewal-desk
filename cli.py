@@ -1,4 +1,4 @@
-"""Command line: `python cli.py queue [--as-of DATE]` or `python cli.py dossier C1234`."""
+"""Command line: `python cli.py queue [--as-of DATE]`, `dossier C1234`, `draft C1234`, `brief C1234`, `backtest`."""
 from __future__ import annotations
 
 import argparse
@@ -26,11 +26,17 @@ def flags(d) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief"])
+    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest"])
     ap.add_argument("customer_id", nargs="?")
     ap.add_argument("--as-of")
     a = ap.parse_args()
     cfg = load_config()
+    if a.cmd == "backtest":
+        from backtest import run_backtest
+        from backtest.report import write_outputs
+        df = run_backtest(load_data_room(cfg["data_room_path"]), cfg)
+        print(write_outputs(df, cfg))
+        return
     ds = build_dossiers(a.as_of or cfg["default_as_of"], load_data_room(cfg["data_room_path"]), cfg)
     if a.cmd == "queue":
         for am, items in renewal_queue(ds).items():

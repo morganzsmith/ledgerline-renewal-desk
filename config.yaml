@@ -76,3 +76,22 @@ rules:
     last_renewal_seat_cut: 10
     competitor_mention: 10
     urgent_or_high_open_ticket: 5
+
+# Phase 5 backtest
+backtest:
+  start: "2023-01-01"
+  end: "2026-10-31"          # last renewal date included (data snapshot)
+  late_payment_window_days: 90   # invoices issued in the first N days of the new term count for "paid late"
+  dispute_window: [-30, 60]      # dispute ticket created this many days around the renewal date = renewal disputed
+
+# Hours-saved estimate. ASSUMPTIONS, not measurements: change them here and the app recomputes.
+hours_saved:
+  team_hours_per_week_today: 12          # docs/processes.md CS-2
+  renewals_per_month: 35                 # docs/processes.md says 30-40
+  weeks_per_month: 4.33
+  minutes_with_tool:                     # AM minutes per renewal, by next action
+    send: 5            # read the dossier summary and draft, one-click approve
+    review: 20         # check the flagged issue, maybe edit, approve
+    call_review: 45    # read the brief, prepare and approve the invitation (the call itself is not prep)
+    finance_first: 15  # coordinate with finance, then come back to the renewal
+    hold: 40           # resolve the dispute or escalation first

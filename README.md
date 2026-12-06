@@ -20,7 +20,8 @@ streamlit run app.py -- --mock
 in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "today".
 
 Tests: `pytest -q`. Command line: `python cli.py queue`, `python cli.py dossier C1030`,
-`python cli.py draft C1002`, `python cli.py brief C1096`.
+`python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py backtest`
+(writes `out/backtest.csv` and `out/backtest_report.md`).
 
 Live model calls (fictional data room only, see `DATA_FLOW.md`): run `ant auth login` or put
 `ANTHROPIC_API_KEY=...` in `.env`, then `streamlit run app.py -- --live`. Real customer records stay
@@ -44,7 +45,9 @@ Pick **You are → Maria Yardley** in the sidebar.
    "10% off": it goes to **Maya Lindqvist or Daniel Banerjee** instead of sending.
 5. **Outbox → Customer agreed**, then **Finance handoff**: download the CSV and markdown change sheet
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
-6. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
+6. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
+   Click **Run backtest** once (about 45 s), or run `python cli.py backtest` beforehand.
+7. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
 
 Review state is kept in `out/` (gitignored). Delete it to reset the demo.
 
@@ -53,6 +56,6 @@ Review state is kept in `out/` (gitignored). Delete it to reset the demo.
 `ingest/` adapters · `dossier/` point-in-time dossiers, payment matching, ticket rules · `rules/` risk,
 offer, next action · `templates/renewal.md` · `draft/` redact, model client, fill-in, guardrail check,
 briefs · `review_store.py` approval gates and mock outbox · `handoff/` finance change sheet ·
-`backtest/` (Phase 5) · `app.py` · `config.yaml` (every threshold) · `tests/`.
+`backtest/` point-in-time backtest and hours-saved estimate · `app.py` · `config.yaml` (every threshold) · `tests/`.
 
 Docs: `DATA_FLOW.md` (for Legal), `LOG.md` (what we tried and what went wrong), `DESCRIPTION.md` (Phase 6).

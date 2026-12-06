@@ -285,8 +285,69 @@ elif page == "Finance handoff":
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 elif page == "Metrics":
+    import copy
+
+    from backtest import run_backtest
+    from backtest.report import hours_saved, summarise, write_outputs
+    from settings import ROOT
+
     st.header("Metrics")
-    st.info("Hours-saved estimate and backtest arrive in Phase 5.")
+    st.subheader("Hours saved: an estimate, not a measurement")
+    mix = pd.Series([a.next_action.value for a in W.assessments.values()]).value_counts().to_dict()
+    hcfg = copy.deepcopy(CFG)
+    st.caption("Every input below is an assumption from config.yaml `hours_saved`. Adjust the minutes to see "
+               "how the estimate moves; nothing here has been timed with real AMs.")
+    cols = st.columns(len(hcfg["hours_saved"]["minutes_with_tool"]))
+    for col, (k, v) in zip(cols, hcfg["hours_saved"]["minutes_with_tool"].items()):
+        hcfg["hours_saved"]["minutes_with_tool"][k] = col.number_input(
+            f"min/renewal: {ACTION_LABEL[k]}", 0, 240, int(v), key=f"min_{k}")
+    h = hours_saved(mix, hcfg)
+    m = st.columns(4)
+    m[0].metric("Prep today", f"{h['hours_per_week_today']} h/week", f"{h['minutes_per_renewal_today']:.0f} min/renewal",
+                delta_color="off")
+    m[1].metric("With the tool (est.)", f"{h['hours_per_week_with_tool']} h/week",
+                f"{h['minutes_per_renewal_with_tool']:.0f} min/renewal", delta_color="off")
+    m[2].metric("Saved (est.)", f"{h['hours_saved_per_week']} h/week", "target: 8", delta_color="off")
+    m[3].metric("Ready to send", f"{mix.get('send', 0)}/{sum(mix.values())}")
+    st.caption(f"Today = {CFG['hours_saved']['team_hours_per_week_today']} h/week over "
+               f"{CFG['hours_saved']['renewals_per_month']} renewals/month (docs/processes.md). The with-tool figure "
+               f"weights the minutes by this queue's next-action mix: "
+               + ", ".join(f"{ACTION_LABEL[k]} {v:.0%}" for k, v in h["mix"].items()))
+
+    st.subheader("Backtest: rules as of 90 days before each renewal, 2023 to Oct 2026")
+    bt_path = ROOT / "out" / "backtest.csv"
+    if st.button("Run backtest (about 45 s)" if not bt_path.exists() else "Re-run backtest"):
+        bar = st.progress(0.0)
+        write_outputs(run_backtest(W.dr, CFG, progress=bar.progress), CFG)
+        st.rerun()
+    if not bt_path.exists():
+        st.info("No backtest yet. Click the button, or run `python cli.py backtest`.")
+    else:
+        bt = pd.read_csv(bt_path)
+        s = summarise(bt)
+        m = st.columns(4)
+        m[0].metric("Closed clean (baseline)", f"{s['clean_share']:.0%}",
+                    f"{s['outcome_complete']} renewals", delta_color="off")
+        m[1].metric("Late payment", f"{s['outcome_shares']['late_bad']:.0%}")
+        m[2].metric("Churn", f"{s['outcome_shares']['churn']:.0%}")
+        m[3].metric("Uplift ARR caught", f"${s['uplift']['arr']:,.0f}", f"{s['uplift']['renewals']} renewals",
+                    delta_color="off")
+        st.warning("**Where the rules do badly.** The risk score barely separates bad renewals from good ones "
+                   f"overall (AUC {s['auc'].iloc[0].bad}; 0.5 is a coin flip), and it does not predict late "
+                   "payment at all, the most common bad outcome. It predicts churn well only in 2026, when usage "
+                   "and NPS data exist. Paying late in the previous 12 months (not in the rules) is by far the "
+                   "strongest signal. Disputes can't be measured: ticket history covers only Jul-Oct 2026.")
+        st.write("**By risk band**")
+        st.dataframe(s["bands"], width="stretch")
+        st.write("**AUC of the risk score by year** (0.5 = coin flip)")
+        st.dataframe(s["auc"], hide_index=True, width="stretch")
+        st.write("**Signals:** share of flagged renewals that went badly, vs not flagged")
+        st.dataframe(s["signals"], hide_index=True, width="stretch")
+        st.write("**Clean share and data coverage by year**")
+        st.dataframe(s["by_year"], width="stretch")
+        st.caption(f"Uplift check: of the {s['uplift']['renewed']} 2024-priced renewals that renewed, "
+                   f"{s['uplift']['renewed_at_2025_list']} actually moved to the 2025 list price. "
+                   "Full report: out/backtest_report.md")
 
 elif page == "Settings":
     st.header("Settings (from config.yaml)")

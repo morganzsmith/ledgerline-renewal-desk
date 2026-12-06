@@ -49,24 +49,26 @@ Five wrong attempts lock the form for 30 seconds.
 
 Sign in as **maria.yardley@ledgerline.example**.
 
-1. **Queue.** 98 renewals, sorted by risk, filterable by AM. Each row shows the next action and why a
-   person is needed. Scroll down to "Ready to send": open **C1002 Quill + Ingram Architects** and
-   **Approve & send** (one click).
-2. **Account → C1030 Mercer & Banerjee LLP** (risk 90, Hold). The overdue invoice INV-25718 is the same
+1. **Renewal queue.** 98 renewals, sorted by risk, filterable by AM and next action. Each row shows the
+   next action and why a person is needed. No sending happens here.
+2. **Ready to send.** The emails that need no person, filtered to your own accounts by default. Open
+   **C1002 Quill + Ingram Architects**, read the email, and **Approve & send** (one click).
+3. **Account → C1030 Mercer & Banerjee LLP** (risk 100, Hold). The overdue invoice INV-25718 is the same
    invoice the customer disputed in a support ticket, so it says *do not chase*. The price rose last
    time and NPS fell from 9 to 7. No email is drafted.
-3. **Account → C1469 Kingsway Engineering** (Finance first). One $5,100 payment arrived but was never
-   matched. The tool shows it as *paid but unmatched*, not overdue; a second invoice really is overdue.
-4. **Review → C1096 Duarte Strategy** (Enterprise, rank 3, Call + review). See why a person is needed,
+4. **Account → C1469 Kingsway Engineering Group** (Finance first). One $5,100 payment (INV-25469) arrived
+   but was never matched. The tool shows it as *paid but unmatched*, not overdue; a second invoice
+   really is overdue.
+5. **Review → C1096 Duarte Strategy** (Enterprise, rank 3, Call + review). See why a person is needed,
    open the **Call prep brief** (risk drivers, offer, right-size option for the AM only, objections,
    what not to offer), then **Approve & send** the call invitation. Try editing the body to add
    "10% off": it goes to **Maya Lindqvist or Daniel Banerjee** instead of sending. **Sign out**, sign
    in as **daniel.banerjee@ledgerline.example**, and the Review page shows **Approve discount & send**.
-5. **Outbox → Customer agreed**, then **Finance handoff**: download the CSV and markdown change sheet
+6. **Outbox → Customer agreed**, then **Finance handoff**: download the CSV and markdown change sheet
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
-6. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
+7. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
    Click **Run backtest** once (about 45 s), or run `python cli.py backtest` beforehand.
-7. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
+8. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
 
 Review state is kept in `out/` (gitignored). Delete it to reset the demo.
 

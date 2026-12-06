@@ -221,3 +221,10 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **A test caught a bug:** the fifth wrong password showed "don't match" instead of the lockout message (it appeared only on the next load). Fixed.
 - **Limit (stated on screen and in the docs):** this is a demo, not SSO. The accounts and password are published, so it protects nothing. It only shows how identity flows into approvals.
 - 12 new tests (124 total).
+
+## 2026-12-06 — Separate "Renewal queue" and "Ready to send" pages (requested by the project lead)
+- **Renewal queue:** the table only (filter by AM and action, sort by risk). No send buttons.
+- **Ready to send:** only emails with no person-needed flag, oldest renewal first. Defaults to the signed-in AM's own accounts. One-click approve, plus a "Done" list of what was sent, by whom and when.
+- 2 new tests (126 total): no send buttons on the queue, and the ready page defaults to the signed-in AM.
+
+**Correction to the Phase 6 entry above.** It said the README demo's stale facts were fixed (C1030 "risk 100", C1469's full name). **They weren't.** The scripted replacement searched for `**C1030 …**`, but the bold in the README starts at `**Account → …`, so nothing matched. The script didn't check, and neither did I. Fixed now and verified by grep. I also checked every other scripted doc/code edit from this session: all the others applied.

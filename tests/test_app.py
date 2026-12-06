@@ -2,7 +2,7 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
-PAGES = ["Queue", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"]
+PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"]
 
 
 DEMO_PW = "renewals-demo"
@@ -75,7 +75,7 @@ def test_review_page_shows_why_for_every_item(at):
 def test_click_through_approve_agree_handoff(tmp_path, monkeypatch):
     monkeypatch.setenv("LEDGERLINE_STATE_DIR", str(tmp_path))
     a = signed_in()
-    a.sidebar.radio[0].set_value("Queue").run()
+    a.sidebar.radio[0].set_value("Ready to send").run()
     approve = [b for b in a.button if b.label == "Approve & send"]
     assert approve, "no ready-to-send items"
     approve[0].click().run()
@@ -106,3 +106,13 @@ def test_only_signed_in_approver_sees_discount_release(tmp_path, monkeypatch):
         assert not a.exception
         has = any(b.label == "Approve discount & send" for b in a.button)
         assert has == can, email
+
+
+def test_queue_page_has_no_send_buttons_and_ready_page_defaults_to_my_accounts(at):
+    at.sidebar.radio[0].set_value("Renewal queue").run()
+    assert not any(b.label == "Approve & send" for b in at.button)
+    assert len(at.dataframe[0].value) == 98
+    at.sidebar.radio[0].set_value("Ready to send").run()
+    assert at.multiselect[0].value == ["Maria Yardley"]
+    labels = [e.label for e in at.expander]
+    assert labels and all("Maria Yardley" in x for x in labels)

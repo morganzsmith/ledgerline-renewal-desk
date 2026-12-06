@@ -74,7 +74,7 @@ if st.sidebar.button("Sign out"):
     del st.session_state["user"]
     st.rerun()
 as_of = st.sidebar.date_input("As of", value=date.fromisoformat(CFG["default_as_of"]))
-page = st.sidebar.radio("Page", ["Queue", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"])
+page = st.sidebar.radio("Page", ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"])
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
 st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the tool books no calls. "
@@ -122,7 +122,7 @@ def need_reviewer() -> bool:
 
 
 # ------------------------------------------------------------------ pages
-if page == "Queue":
+if page == "Renewal queue":
     st.header(f"Renewal queue: {len(W.dossiers)} renewals in the next {CFG['renewal_window_days']} days "
               f"(as of {W.as_of})")
     df = queue_frame()
@@ -133,20 +133,38 @@ if page == "Queue":
     st.dataframe(view, hide_index=True, width="stretch",
                  column_config={"ARR": st.column_config.NumberColumn(format="$%d")})
     counts = df.action.value_counts()
-    st.caption(" · ".join(f"{k}: {counts.get(k, 0)}" for k in ACTION_LABEL.values()))
+    st.caption(" · ".join(f"{k}: {counts.get(k, 0)}" for k in ACTION_LABEL.values())
+               + ". Emails that need no person are on the **Ready to send** page; the rest are on **Review**.")
 
-    ready = [c for c in view.id if W.drafts.get(c) and W.drafts[c].status == "ready_to_send"
-             and c not in S.decisions]
-    st.subheader(f"Ready to send: {len(ready)} (one-click approve)")
-    if ready and need_reviewer():
-        for cid in ready:
-            dr = W.drafts[cid]
-            col1, col2 = st.columns([5, 1])
-            with col1.expander(f"{cid} {W.dossiers[cid].name}: {dr.subject}"):
-                st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}>\n\n{dr.body}")
-            if col2.button("Approve & send", key=f"q_{cid}"):
-                S.approve(W, cid, reviewer)
-                st.rerun()
+elif page == "Ready to send":
+    all_ready = [c for c in W.dossiers if W.drafts.get(c) and W.drafts[c].status == "ready_to_send"]
+    waiting = [c for c in all_ready if c not in S.decisions]
+    st.header(f"Ready to send: {len(waiting)} waiting")
+    st.caption("No person-needed flag on these: not a call account, no dispute, escalation, overdue invoice or "
+               "custom price, and the guardrail check passed. Read the email, then approve with one click. "
+               "Sending goes to the mock outbox.")
+    ams = sorted({W.dossiers[c].account_manager for c in all_ready})
+    mine = [USER.name] if USER.name in ams else ams
+    pick = st.multiselect("Account manager", ams, default=mine)
+    shown = sorted((c for c in waiting if W.dossiers[c].account_manager in pick),
+                   key=lambda c: W.dossiers[c].renewal_date)
+    if not shown:
+        st.info("Nothing waiting for the selected account managers.")
+    for cid in shown:
+        d, dr = W.dossiers[cid], W.drafts[cid]
+        col1, col2 = st.columns([5, 1])
+        with col1.expander(f"{d.renewal_date} · {cid} {d.name} · {d.plan}, {d.seats} seats · {d.account_manager} "
+                           f"· {dr.subject}"):
+            st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})\n\n{dr.body}")
+        if col2.button("Approve & send", key=f"q_{cid}"):
+            S.approve(W, cid, reviewer)
+            st.rerun()
+    sent = [c for c in all_ready if c in S.decisions]
+    if sent:
+        st.subheader(f"Done: {len(sent)}")
+        st.dataframe(pd.DataFrame([{"id": c, "customer": W.dossiers[c].name, "status": S.decisions[c].status,
+                                    "by": S.decisions[c].reviewer, "at": S.decisions[c].at} for c in sent]),
+                     hide_index=True, width="stretch")
 
 elif page == "Account":
     ids = sorted(W.dossiers, key=lambda c: -W.assessments[c].risk_score)

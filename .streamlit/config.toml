@@ -17,3 +17,6 @@ gatherUsageStats = false
 # No first-run "Email:" prompt on a machine that has never run Streamlit (audit A1): headless mode
 # skips it. It also means the browser doesn't open by itself: open http://localhost:8501.
 headless = true
+# Serve static/ at /app/static/ (non-media files as plain text): static/SNAPSHOT.txt is the text version of
+# the demo for readers that can't run JavaScript. (.txt, because .md would be served as a binary download.)
+enableStaticServing = true

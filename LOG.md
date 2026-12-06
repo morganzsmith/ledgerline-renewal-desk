@@ -468,3 +468,27 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   backtest still matches the code.
 - **New tests** (`tests/test_serialise.py`): every dossier and assessment converts to JSON on three
   dates, and the CLI command runs.
+
+## 2026-12-06 — Readable by AI agents too (SHIP step 3)
+- **Why.** A Streamlit page is drawn by JavaScript. An agent fetching the public link gets an almost
+  empty page.
+- **`python cli.py snapshot`** writes `docs/SNAPSHOT.md` (`snapshot.py`) from the real data room on the
+  default as-of date, in mock mode, using the same code the app runs. It contains:
+  - the queue: counts by next action, and the top 10 by risk with flags and reasons;
+  - C1002, C1030, C1469 and C1096 in full: dossier, rules output, email or call-prep brief, and the
+    exact model payload;
+  - a draft the guardrail blocks: a stand-in model writes "twenty" and "on us", with no network;
+  - the "10% off" edit held for Maya or Daniel; Maria is refused when she tries to release it;
+  - a finance handoff row, the backtest summary with where the rules do badly, and the self-checks.
+- **It can't drift.** It has no timestamps, temp paths or random values; the payload token is shown
+  as a labelled placeholder. A test rebuilds it and fails if the committed copy differs.
+- **Served by the app.** Static serving is on, and a copy at `static/SNAPSHOT.txt` is served as
+  `text/plain` at `<app URL>/app/static/SNAPSHOT.txt`. The sidebar's "Text version of this demo"
+  button links there. Checked in a real browser: the link resolves to that path and returns
+  `text/plain`.
+  - **Dead end:** serving it as `.md` gave `application/octet-stream`, which a browser downloads and
+    a fetch tool may treat as binary.
+- **README:** a "Live demo" line with a `LIVE_URL` placeholder, and a "For AI reviewers" section.
+- **Bug found on the way** (logged above): `python cli.py dossier` crashed for 86 of 98 accounts.
+- **Tests:** 240 → 247 (snapshot drift and determinism, served copy identical, the JSON dump, the CLI
+  command). All passing. Self-checks: 12/12.

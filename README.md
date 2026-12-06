@@ -6,6 +6,30 @@ transparent rules, drafts the renewal email or a call-prep brief, checks every d
 that needs a person to a review queue. Agreed terms become a finance change sheet. It never writes to
 Stripe or HubSpot, never books a call, and never offers a discount.
 
+**Live demo:** LIVE_URL (no setup; click **Sign in as Maria** and follow **Start here**) ·
+**Text version:** [`docs/SNAPSHOT.md`](docs/SNAPSHOT.md), also served by the app at `LIVE_URL/app/static/SNAPSHOT.txt`
+
+## For AI reviewers
+
+The app is a Streamlit page drawn by JavaScript. Fetched without a browser that runs JavaScript, the
+live URL is an almost empty page. Instead, try one of these:
+- **Read the text version.** [`docs/SNAPSHOT.md`](docs/SNAPSHOT.md) is the same demo as text, built by
+  `python cli.py snapshot` from the same code. A test fails if it drifts. It has:
+  - the queue, with counts by next action and the top 10 by risk;
+  - four accounts in full (C1002, C1030, C1469, C1096): dossier, rules output, email or call-prep brief,
+    and the exact payload the model was sent;
+  - a draft the guardrail blocks, and the "10% off" edit going to Maya or Daniel;
+  - a finance handoff row, the backtest and the self-checks.
+
+  The running app serves the same file as plain text at `LIVE_URL/app/static/SNAPSHOT.txt`.
+- **Read the docs:** [`DESCRIPTION.md`](DESCRIPTION.md) (one page), [`SETUP.md`](SETUP.md),
+  [`COMPLIANCE.md`](COMPLIANCE.md) (every rule, where it's enforced, its test),
+  [`AUDIT.md`](AUDIT.md) (independent audit and what has been fixed since) and
+  [`DATA_FLOW.md`](DATA_FLOW.md) (what reaches the model).
+- **Clone and run it.** That takes about 13 s with uv; see *Run it* below.
+- **Use the command line** for text output: `python cli.py queue`, `python cli.py dossier C1030`,
+  `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`.
+
 ## Run it (under 5 minutes, no API key needed)
 
 Two ways, both timed from a fresh clone with an empty download cache (2026-12-06): from clone to the
@@ -39,8 +63,9 @@ in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "
 box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
 shows that date's renewal queue, built only from data known on that day.
 
-Tests: `pytest -q` (240 tests, about 105 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
-`python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
+Tests: `pytest -q` (247 tests, about 110 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
+`python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py snapshot`
+(rewrites `docs/SNAPSHOT.md`), `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 
 Live model calls (fictional data room only, see `DATA_FLOW.md`): run `ant auth login` or put

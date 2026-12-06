@@ -26,11 +26,15 @@ def flags(d) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest", "selfcheck", "simulate"])
+    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest", "selfcheck", "simulate", "snapshot"])
     ap.add_argument("customer_id", nargs="?")
     ap.add_argument("--as-of")
     a = ap.parse_args()
     cfg = load_config()
+    if a.cmd == "snapshot":
+        from snapshot import write
+        print(f"wrote {write(a.as_of)}")
+        return
     if a.cmd == "selfcheck":
         import sys
         from selfcheck import run_selfchecks

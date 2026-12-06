@@ -207,6 +207,11 @@ page = st.sidebar.segmented_control("Page", PAGES, default="Renewal queue", requ
 if page is None:  # required=True stops a click from emptying it; if it's ever empty, stay on the last page
     page = st.session_state.get("last_page", PAGES[0])
 st.session_state["last_page"] = page
+# Text version of the demo for readers without JavaScript (docs/SNAPSHOT.md, served as plain text).
+st.sidebar.link_button("Text version of this demo", "app/static/SNAPSHOT.txt", icon=":material/description:",
+                       help="The same demo as plain text: queue, four accounts in full, a blocked draft, the "
+                            "discount gate, a finance row, the backtest and the self-checks. Built by "
+                            "`python cli.py snapshot` from the same code.")
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"**AI:** {MODE} mode. {'Live calls allowed: ' + why if ok else why}  \n"
                    "**Read-only:** nothing is written to Stripe or HubSpot, no calls are booked, and sending "

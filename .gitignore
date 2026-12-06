@@ -3,5 +3,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-out/
+# Demo state (approvals, outbox) stays local. The backtest results are committed so the Metrics page
+# works on a fresh clone; tests/test_simulate.py fails if they drift from what the code produces.
+out/*
+!out/backtest.csv
+!out/backtest_report.md
 experiments/out/

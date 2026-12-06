@@ -64,3 +64,14 @@ def test_effect_needed_is_consistent(bt, cfg):
     assert need is not None and 0 < need < 1
     got = simulate(bt, cfg, effects={k: need for k in ZERO}, runs=400).summary()["diff_points"]
     assert got == pytest.approx(3.0, abs=0.6)
+
+
+def test_committed_backtest_results_match_the_code(bt):
+    """out/backtest.csv is committed so Metrics works on a fresh clone. It must be what the code produces."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "out" / "backtest.csv"
+    assert path.exists(), "out/backtest.csv missing: run `python cli.py backtest` and commit it"
+    committed = pd.read_csv(path)
+    fresh = pd.read_csv(__import__("io").StringIO(bt.to_csv(index=False)))
+    assert committed.shape == fresh.shape, "stale out/backtest.csv: run `python cli.py backtest` and commit it"
+    pd.testing.assert_frame_equal(committed, fresh, check_dtype=False, obj="out/backtest.csv vs fresh run")

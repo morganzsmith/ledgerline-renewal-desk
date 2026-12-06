@@ -161,3 +161,14 @@ def test_ready_search_filters_and_sort():
     a.multiselect(key="r_plan").set_value([]).run()
     a.radio(key="r_sort").set_value("ARR (high first)").run()
     assert not a.exception
+
+
+def test_ready_sort_by_risk():
+    import re
+    a = signed_in()
+    a.sidebar.radio[0].set_value("Ready to send").run()
+    a.multiselect(key="r_am").set_value([]).run()
+    a.radio(key="r_sort").set_value("Risk (high first)").run()
+    assert not a.exception
+    risks = [int(re.search(r"· risk (\d+) \(", e.label).group(1)) for e in a.expander]
+    assert len(risks) == 54 and risks == sorted(risks, reverse=True) and risks[0] > risks[-1]

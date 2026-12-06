@@ -55,7 +55,7 @@ Sign in as **maria.yardley@ledgerline.example**.
    days to renewal, or hide decided ones.
 2. **Ready to send.** The emails that need no person, filtered to your own accounts by default. Search by
    customer, ID, recipient name or email, or subject; filter by AM, plan, email type and days to renewal;
-   sort by renewal date, ARR or name. Open **C1002 Quill + Ingram Architects**, read the email, and
+   sort by renewal date, risk, ARR or name (each email shows its risk score and drivers). Open **C1002 Quill + Ingram Architects**, read the email, and
    **Approve & send** (one click).
 3. **Account → C1030 Mercer & Banerjee LLP** (risk 100, Hold). The overdue invoice INV-25718 is the same
    invoice the customer disputed in a support ticket, so it says *do not chase*. The price rose last

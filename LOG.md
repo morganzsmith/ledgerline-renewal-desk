@@ -242,3 +242,8 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - `queue_filters.py` holds the logic, UI-free. 6 new tests (132 total).
 - **Bug found while writing them:** the app tests read and could write the **real demo state** in `out/`. A test expected 54 waiting emails and saw 53, because C1002 had been approved in the running demo at 12:52. A session-wide fixture now points every test at a temp folder. The demo state file was checked unchanged before and after the run.
 - **Small one:** `df.flags` is a built-in pandas attribute (DataFrame.flags), so the "flags" column must be read as `df["flags"]`.
+
+## 2026-12-06 — Sort by risk on Ready to send (requested by the project lead)
+- **New sort option** "Risk (high first)", with ties broken by renewal date. Each email's heading now shows its risk score and band. Expanding it lists the risk drivers, labelled "none needs a person", because these accounts passed every review gate.
+- **Why it matters:** ready-to-send accounts can still carry risk points (late payer, falling usage, detractor NPS) that don't trigger review. Sorting by risk lets an AM read those emails first.
+- 1 new test (133 total).

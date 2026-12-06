@@ -177,7 +177,8 @@ elif page == "Ready to send":
     kinds = c3.multiselect("Email type", list(VARIANT_LABEL.values()), placeholder="All", key="r_kind")
     max_days = c4.slider("Renews within (days)", 0, CFG["renewal_window_days"], CFG["renewal_window_days"],
                          key="r_days")
-    sort = st.radio("Sort by", ["Renewal date", "ARR (high first)", "Customer A–Z"], horizontal=True,
+    sort = st.radio("Sort by", ["Renewal date", "Risk (high first)", "ARR (high first)", "Customer A–Z"],
+                    horizontal=True,
                     key="r_sort")
 
     def keep(c):
@@ -189,6 +190,7 @@ elif page == "Ready to send":
                             f"{dr.to.first_name} {dr.to.last_name}", dr.to.email))
     sort_key = {"Renewal date": lambda c: W.dossiers[c].renewal_date,
                 "ARR (high first)": lambda c: -W.dossiers[c].arr,
+                "Risk (high first)": lambda c: (-W.assessments[c].risk_score, W.dossiers[c].renewal_date),
                 "Customer A–Z": lambda c: W.dossiers[c].name.lower()}[sort]
     shown = sorted(filter(keep, waiting), key=sort_key)
     st.caption(f"Showing **{len(shown)}** of {len(waiting)} waiting · ARR "
@@ -198,8 +200,11 @@ elif page == "Ready to send":
     for cid in shown:
         d, dr = W.dossiers[cid], W.drafts[cid]
         col1, col2 = st.columns([5, 1])
+        a = W.assessments[cid]
         with col1.expander(f"{d.renewal_date} · {cid} {d.name} · {d.plan}, {d.seats} seats · {d.account_manager} "
-                           f"· {dr.subject}"):
+                           f"· risk {a.risk_score} ({a.risk_band}) · {dr.subject}"):
+            if a.drivers:
+                st.caption("Risk drivers (none needs a person): " + "; ".join(h.reason for h in a.drivers))
             st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})\n\n{dr.body}")
         if col2.button("Approve & send", key=f"q_{cid}"):
             S.approve(W, cid, reviewer)

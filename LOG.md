@@ -626,6 +626,14 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Fix:** the redaction now also replaces each half and the first name on its own. Neither appears
   anywhere else in the transcript or the data room, so nothing legitimate changes. The current copy
   has none left.
-- **Still open:** the six earlier local commits keep the old copies. None has been pushed, so the
-  history can be cleaned before the first push. That needs the lead's approval (no history rewrite
-  without asking).
+- **History cleaned (approved by the lead).** The six local commits holding the old copies were
+  rewritten before any push, with the transcript redacted in each. Their IDs changed:
+  `594ba68`→`7dc58b6`, `fea63af`→`b3265ea`, `827dbb4`→`e79434a`, `ba9d679`→`4b0116f`,
+  `acdc272`→`5dfea89`, `be385bd`→`3b75996`, `0418a89`→`fe488e5`.
+  - **Checked:** messages, authors and dates are unchanged; only the transcript differs in each commit;
+    the latest files are byte-for-byte identical.
+  - **Removed:** the old commits, the undo log and the temporary backup. No object left in the repo
+    contains the email halves or the name.
+  - **Left as agreed:** the 27 earlier commits still hold an older copy with the local username inside
+    file paths.
+  - Commit IDs quoted earlier in this log for those commits refer to the pre-rewrite IDs above.

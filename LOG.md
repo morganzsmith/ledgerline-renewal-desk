@@ -297,3 +297,9 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Dead end:** the first CSS targeted `button[data-testid^="stBaseButton-segmented_control"]`, guessed from the JS bundle, and did nothing. In Streamlit 1.68 the buttons carry `data-variant="segmented_control"` instead. Found by reading the live DOM through headless Chrome's DevTools protocol.
 - **Verified in a real browser:** a headless Chrome screenshot of a second app instance shows the column, and a scripted click on "Review" opened the Review page with its button selected. The AppTest suite can't see CSS.
 - **Fragility:** the CSS depends on Streamlit's internal markup (`stButtonGroup`, `data-variant`). A Streamlit upgrade could revert it to the wrapped layout. Navigation would still work, only the look changes.
+
+## 2026-12-06 — Self-checks merged into Settings (requested by the project lead)
+- **The change:** the separate Self-checks page is gone. Settings now has two sections: **Self-checks** (results table, Run self-checks now, as-of box) first, then **Thresholds (from config.yaml)**.
+- **Why self-checks come first:** they're what a person needs to act on. The red error banner now says "See Settings → Self-checks".
+- **The as-of box moved with them:** Settings now has one, since the self-checks run for that date.
+- The navigation has 8 pages. Tests updated (still 152).

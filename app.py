@@ -103,8 +103,7 @@ def as_of_box(where=st):
     where.date_input("As of", value=st.session_state["as_of_value"], key="as_of", on_change=_set_as_of,
                      help=f"Show renewals due in the {CFG['renewal_window_days']} days after this date, using only "
                           "data known on it. Applies to every page.")
-PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks",
-         "Settings"]
+PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"]
 # Lay the page segmented control out as one grouped column (Streamlit draws it as a wrapping row).
 st.sidebar.markdown("""<style>
 .st-key-page [data-testid="stButtonGroup"] div:has(> button[data-variant="segmented_control"]) {
@@ -153,7 +152,7 @@ if SC.failures:
         + (" **Sending is switched off** until every critical check passes." if SEND_OFF else "") + "\n\n"
         + "\n\n".join(f"**{r.name}** ({r.severity}): {r.detail}  \n*Affects:* {r.affects}. *What to do:* {r.fix}"
                       for r in SC.failures)
-        + f"\n\nChecked at {SC.ran_at}. See the Self-checks page.")
+        + f"\n\nChecked at {SC.ran_at}. See Settings → Self-checks.")
 else:
     st.sidebar.success(f"✓ {SC.summary()}")
 
@@ -540,13 +539,15 @@ elif page == "Metrics":
                    f"{s['uplift']['renewed_at_2025_list']} actually moved to the 2025 list price. "
                    "Full report: out/backtest_report.md")
 
-elif page == "Self-checks":
-    st.header("Self-checks")
-    as_of_box(st.columns([4, 1])[1])
-    st.caption(f"The app tests its own important functions on the live data and on planted faults (a discount "
+elif page == "Settings":
+    st.header("Settings")
+    st.subheader("Self-checks")
+    c1, c2 = st.columns([4, 1])
+    as_of_box(c2)
+    c1.caption(f"The app tests its own important functions on the live data and on planted faults (a discount "
                f"slipped into a draft, an email address slipped into a model payload, ...). They run when the "
-               f"app loads and again every {CFG['selfcheck']['interval_minutes']} minutes while it's in use. A "
-               f"failed **critical** check switches sending off. Last run: {SC.ran_at}.")
+               f"app loads and again every {CFG['selfcheck']['interval_minutes']} minutes while it's in use, for "
+               f"the as-of date shown. A failed **critical** check switches sending off. Last run: {SC.ran_at}.")
     if st.button("Run self-checks now"):
         get_selfcheck.clear()
         st.rerun()
@@ -555,8 +556,7 @@ elif page == "Self-checks":
                                for r in SC.results]), hide_index=True, width="stretch")
     st.caption("Also from the command line: `python cli.py selfcheck` (exit code 1 on any failure).")
 
-elif page == "Settings":
-    st.header("Settings (from config.yaml)")
+    st.subheader("Thresholds (from config.yaml)")
     st.metric("Growth call threshold (seats)", CFG["growth_call_seat_threshold"])
     st.caption("A working rule, not written policy. Growth accounts at or above this seat count get a call "
                "and a person's approval. Change it in config.yaml.")

@@ -79,7 +79,8 @@ Sign in as **maria.yardley@ledgerline.example**.
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
 7. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
    Click **Run backtest** once (about 45 s), or run `python cli.py backtest` beforehand.
-8. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
+8. **Settings** shows the self-checks (12/12 passing, with a Run now button) and every threshold, including
+   the Growth call threshold (25 seats, a working rule).
 
 Review state is kept in `out/` (gitignored). Delete it to reset the demo.
 
@@ -89,7 +90,7 @@ While it runs, the app tests its own important functions, on the live data and o
 discount slipped into a real draft, a wrong price, a wrong date, an email address slipped into a model
 payload, an invoice exactly 7 vs 8 days overdue, an AM trying to release a discount, and more (12 checks,
 `selfcheck.py`). They run when the app loads and every 5 minutes while it's in use
-(`config.yaml` `selfcheck.interval_minutes`), and on demand from the **Self-checks** page.
+(`config.yaml` `selfcheck.interval_minutes`), and on demand from **Settings → Self-checks** (Run self-checks now).
 
 - **The sidebar shows the status** (e.g. "✓ 12/12 self-checks passed").
 - **If a check fails,** a red error appears at the top of every page. It names the check, says what went

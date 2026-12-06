@@ -217,7 +217,7 @@ def test_self_check_failure_shows_error_everywhere_and_switches_sending_off(monk
     st.cache_resource.clear()
     try:
         a = signed_in()
-        for page in ("Renewal queue", "Ready to send", "Self-checks"):
+        for page in ("Renewal queue", "Ready to send", "Settings"):
             a.sidebar.segmented_control(key="page").set_value(page).run()
             assert not a.exception
             err = " ".join(e.value for e in a.error)
@@ -238,7 +238,8 @@ def test_healthy_app_shows_self_checks_passed():
     a = signed_in()
     assert not a.error
     assert any("self-checks passed" in s.value for s in a.sidebar.success)
-    a.sidebar.segmented_control(key="page").set_value("Self-checks").run()
+    a.sidebar.segmented_control(key="page").set_value("Settings").run()
+    assert a.header[0].value == "Settings" and [h.value for h in a.subheader][:2] == ["Self-checks", "Thresholds (from config.yaml)"]
     assert len(a.dataframe[0].value) >= 12 and not a.exception
 
 
@@ -247,11 +248,9 @@ def test_as_of_box_is_on_each_data_page_not_the_sidebar_and_is_shared():
     a = signed_in()
     assert not a.sidebar.date_input
     for page in ("Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff",
-                 "Metrics", "Self-checks"):
+                 "Metrics", "Settings"):
         a.sidebar.segmented_control(key="page").set_value(page).run()
         assert a.date_input(key="as_of").value == date(2026, 10, 31), page
-    a.sidebar.segmented_control(key="page").set_value("Settings").run()
-    assert not a.date_input
     # change it on one page: every page follows
     a.sidebar.segmented_control(key="page").set_value("Renewal queue").run()
     a.date_input(key="as_of").set_value(date(2025, 6, 1)).run()
@@ -263,7 +262,7 @@ def test_as_of_box_is_on_each_data_page_not_the_sidebar_and_is_shared():
         a.sidebar.segmented_control(key="page").set_value(page).run()
         assert a.date_input(key="as_of").value == date(2025, 6, 1), page
         assert not a.exception
-    a.sidebar.segmented_control(key="page").set_value("Settings").run()          # a page without the box...
+    a.sidebar.segmented_control(key="page").set_value("Outbox").run()            # moving through pages...
     a.sidebar.segmented_control(key="page").set_value("Renewal queue").run()     # ...doesn't reset the date
     assert a.date_input(key="as_of").value == date(2025, 6, 1)
     assert len(a.dataframe[0].value) == n
@@ -295,7 +294,7 @@ def test_auto_sign_in_only_when_set_and_sign_out_still_works(monkeypatch):
 def test_page_nav_is_a_segmented_control_that_cannot_be_emptied(at):
     nav = at.sidebar.segmented_control(key="page")
     assert nav.options == ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff",
-                           "Metrics", "Self-checks", "Settings"]
+                           "Metrics", "Settings"]
     assert not at.sidebar.radio
     nav.set_value("Review").run()
     at.sidebar.segmented_control(key="page").set_value(None).run()   # forced empty: stay on the last page

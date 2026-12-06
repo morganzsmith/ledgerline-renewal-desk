@@ -4,7 +4,7 @@ Each check exercises a real function, on the live data or on a planted fault (a 
 slipped into a draft, an email address slipped into a model payload, ...), and says exactly what it
 expected and what it got. Nothing here touches the network or the review state on disk.
 
-Run: on every app load (cached for `selfcheck.interval_minutes`), from the Self-checks page, and with
+Run: on every app load (cached for `selfcheck.interval_minutes`), from Settings → Self-checks, and with
 `python cli.py selfcheck` (exit code 1 on any failure).
 
 Severity:

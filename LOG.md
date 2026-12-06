@@ -213,3 +213,11 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 4. **There's no login on the reviewer picker.**
 5. **Legal's open questions** (DATA_FLOW.md §5): Bedrock under the AWS agreement, a DPA, retention, server-side fallback.
 - **Transcript committed with the project lead's account email replaced by `[user email]`** (their decision), including one partial match inside a grep command. Otherwise verbatim; every line is still valid JSON. The copy runs up to the commit and doesn't include the final messages of the session.
+
+## 2026-12-06 — Demo sign-in screen (requested by the project lead)
+- **The screen:** the app now opens on a sign-in page. Accounts: the four AMs, Daniel Banerjee and Maya Lindqvist, taken from `data_room/people/employees.csv` (test: names, IDs, current employees). Addresses are `first.last@ledgerline.example`, which can never be a real mailbox. Shared demo password `renewals-demo`, documented in the README.
+- **Storage:** salted PBKDF2-SHA256 hashes (`auth_users.yaml`). A test checks there's no plaintext. An unknown email and a wrong password get the same message and the same hashing work. Five failures lock the form for 30 s.
+- **Identity:** the sign-in replaces the "You are" picker. The reviewer name on every approval is the signed-in user, and only a signed-in approver (Maya, Daniel) sees "Approve discount & send". The store still checks the name too.
+- **A test caught a bug:** the fifth wrong password showed "don't match" instead of the lockout message (it appeared only on the next load). Fixed.
+- **Limit (stated on screen and in the docs):** this is a demo, not SSO. The accounts and password are published, so it protects nothing. It only shows how identity flows into approvals.
+- 12 new tests (124 total).

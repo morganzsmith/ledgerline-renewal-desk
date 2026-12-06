@@ -53,8 +53,8 @@ Every run, for every renewal due in the next 90 days (98 on the data room's "tod
 1. **Time real AMs** on 20 renewals with and without the tool, to replace the hours-saved assumptions.
 2. **Get Legal's answer** on Bedrock under the existing AWS agreement. Then run the live model on the
    fictional data and compare placeholder-only prose with exact numbers (the script is ready).
-3. **Read-only APIs** (HubSpot, Zendesk, Stripe) instead of CSV exports, plus SSO so the approver's
-   name is real.
+3. **Read-only APIs** (HubSpot, Zendesk, Stripe) instead of CSV exports, and the company's SSO in place
+   of the demo sign-in.
 4. **Label 200 tickets** to measure the dispute rules, which today are only checked by eye.
 5. **Better seat-cut prediction.** Usage history is too short today; revisit when there's 2+ years of it.
 6. **Track the clean-close share monthly** after launch, against the 62% baseline. That's the measure Maya cares about.

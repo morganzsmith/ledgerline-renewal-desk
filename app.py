@@ -12,6 +12,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from auth import Throttle, authenticate
 from draft.egress import live_calls_allowed
 from handoff import change_sheet, change_sheet_markdown
 from review_store import DISCOUNT_APPROVERS, GateError, ReviewStore
@@ -24,8 +25,6 @@ CFG = load_config()
 MODE = "mock" if "--mock" in sys.argv else "live" if "--live" in sys.argv else CFG["ai"]["mode"]
 ACTION_LABEL = {"send": "Ready to send", "review": "Review", "call_review": "Call + review",
                 "finance_first": "Finance first", "hold": "Hold"}
-REVIEWERS = ["Hannah Drummond", "Maria Yardley", "Nadia Sinclair", "Nadia Upton",
-             "Daniel Banerjee", "Maya Lindqvist"]
 
 
 @st.cache_resource(show_spinner="Building dossiers and drafts...")
@@ -33,11 +32,48 @@ def get_world(as_of: str, mode: str):
     return load_world(as_of, mode)
 
 
+# ------------------------------------------------------------------ sign-in (demo)
+def sign_in_page():
+    _, mid, _ = st.columns([1, 1.2, 1])
+    with mid:
+        st.title("Ledgerline Renewal Desk")
+        st.caption("Sign in with your Ledgerline work account.")
+        st.warning("**Demo sign-in.** The accounts are fictional Ledgerline employees from the data room. "
+                   "Never enter a real password here. Demo accounts are listed in the README.")
+        th = Throttle(st.session_state)
+        wait = th.locked_for()
+        with st.form("sign_in"):
+            email = st.text_input("Work email", placeholder="first.last@ledgerline.example")
+            pw = st.text_input("Password", type="password")
+            submitted = st.form_submit_button("Sign in", type="primary", disabled=bool(wait))
+        if wait:
+            st.error(f"Too many failed attempts. Try again in {wait} s.")
+        elif submitted:
+            user = authenticate(email, pw)
+            if user:
+                th.success()
+                st.session_state["user"] = user
+                st.rerun()
+            th.fail()
+            if th.locked_for():
+                st.error(f"Too many failed attempts. Try again in {th.locked_for()} s.")
+            else:
+                st.error("That email and password don't match a Renewal Desk account.")
+
+
+if "user" not in st.session_state:
+    sign_in_page()
+    st.stop()
+USER = st.session_state["user"]
+reviewer = USER.name
+
 # ------------------------------------------------------------------ sidebar
 st.sidebar.title("Renewal Desk")
+st.sidebar.write(f"Signed in as **{USER.name}**  \n{USER.title}")
+if st.sidebar.button("Sign out"):
+    del st.session_state["user"]
+    st.rerun()
 as_of = st.sidebar.date_input("As of", value=date.fromisoformat(CFG["default_as_of"]))
-reviewer = st.sidebar.selectbox("You are", ["(choose)"] + REVIEWERS)
-reviewer = "" if reviewer == "(choose)" else reviewer
 page = st.sidebar.radio("Page", ["Queue", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"])
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
@@ -80,7 +116,7 @@ def why_box(cid: str):
 
 def need_reviewer() -> bool:
     if not reviewer:
-        st.info("Choose who you are in the sidebar to approve, edit or reject.")
+        st.info("Sign in to approve, edit or reject.")
         return False
     return True
 
@@ -206,7 +242,7 @@ elif page == "Review":
                 st.error(f"{dec.note}. Edited by {dec.reviewer} at {dec.at}. Guardrail: "
                          + "; ".join(dec.guardrail.failures))
                 st.text(dec.body)
-                if reviewer in DISCOUNT_APPROVERS:
+                if USER.can_approve_discounts and reviewer in DISCOUNT_APPROVERS:
                     if st.button("Approve discount & send", key=f"disc_{cid}"):
                         S.approve_discount(W, cid, reviewer)
                         st.rerun()

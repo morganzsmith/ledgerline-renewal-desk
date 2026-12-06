@@ -28,9 +28,26 @@ Live model calls (fictional data room only, see `DATA_FLOW.md`): run `ant auth l
 `ANTHROPIC_API_KEY=...` in `.env`, then `streamlit run app.py -- --live`. Real customer records stay
 blocked until Legal records an approval in `config.yaml`.
 
+## Sign in (demo accounts)
+
+The app opens on a sign-in page. The accounts are **fictional** Ledgerline employees from the data room;
+`.example` addresses can never be real mailboxes. Every account uses the demo password **`renewals-demo`**
+(stored only as salted hashes in `auth_users.yaml`). Never enter a real password.
+
+| Work email | Who | Can release a discount |
+|---|---|---|
+| `maria.yardley@ledgerline.example` | Account Manager | no |
+| `hannah.drummond@ledgerline.example` | Account Manager | no |
+| `nadia.sinclair@ledgerline.example` | Account Manager | no |
+| `nadia.upton@ledgerline.example` | Account Manager | no |
+| `daniel.banerjee@ledgerline.example` | Head of Customer Success | yes |
+| `maya.lindqvist@ledgerline.example` | COO | yes |
+
+Five wrong attempts lock the form for 30 seconds.
+
 ## Demo walkthrough (about 5 minutes)
 
-Pick **You are → Maria Yardley** in the sidebar.
+Sign in as **maria.yardley@ledgerline.example**.
 
 1. **Queue.** 98 renewals, sorted by risk, filterable by AM. Each row shows the next action and why a
    person is needed. Scroll down to "Ready to send": open **C1002 Quill + Ingram Architects** and
@@ -43,7 +60,8 @@ Pick **You are → Maria Yardley** in the sidebar.
 4. **Review → C1096 Duarte Strategy** (Enterprise, rank 3, Call + review). See why a person is needed,
    open the **Call prep brief** (risk drivers, offer, right-size option for the AM only, objections,
    what not to offer), then **Approve & send** the call invitation. Try editing the body to add
-   "10% off": it goes to **Maya Lindqvist or Daniel Banerjee** instead of sending.
+   "10% off": it goes to **Maya Lindqvist or Daniel Banerjee** instead of sending. **Sign out**, sign
+   in as **daniel.banerjee@ledgerline.example**, and the Review page shows **Approve discount & send**.
 5. **Outbox → Customer agreed**, then **Finance handoff**: download the CSV and markdown change sheet
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
 6. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
@@ -67,6 +85,7 @@ exactly what reaches the model), `COMPLIANCE.md` (every rule, where it's enforce
 
 - **The live model path is untested against the real API.** No credentials were available, so it's tested
   with a fake client only. Mock mode, the default, is fully tested.
-- **No login.** The reviewer is picked from a list, so anyone can approve as Maya or Daniel.
+- **Demo sign-in, not SSO.** Accounts and the shared password are fictional and documented here, so the
+  sign-in shows how identity flows into approvals but protects nothing. Real use needs the company's SSO.
 - **Hours saved is an estimate** from assumed minutes per renewal (`config.yaml` `hours_saved`), not timings.
 - **Dispute rules can't be backtested.** Ticket history covers only Jul–Oct 2026.

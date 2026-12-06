@@ -1,0 +1,46 @@
+# Demo sign-in accounts. FICTIONAL: Ledgerline employees from data_room/people/employees.csv.
+# .example addresses can never be real. Passwords are salted PBKDF2-SHA256 hashes; the shared demo
+# password is in the README. role: am = account manager; approver = may release a discount (Maya, Daniel).
+users:
+  maria.yardley@ledgerline.example:
+    name: Maria Yardley
+    title: Account Manager
+    employee_id: E140
+    role: am
+    active: true
+    password_hash: pbkdf2_sha256$200000$d66aa2c01e8294ea779c46d59c97fdbe$411830aa8ff98b4e8a1bac812b8812b1959466f0385532ebe1fd00cd01050e02
+  hannah.drummond@ledgerline.example:
+    name: Hannah Drummond
+    title: Account Manager
+    employee_id: E146
+    role: am
+    active: true
+    password_hash: pbkdf2_sha256$200000$a776fc3e5f57f1af826152ded790023a$fd1b5715fc9590740f240b90628eabc5474634ee46e53a232effb0c5e81c7c1f
+  nadia.sinclair@ledgerline.example:
+    name: Nadia Sinclair
+    title: Account Manager
+    employee_id: E117
+    role: am
+    active: true
+    password_hash: pbkdf2_sha256$200000$3de5991ec27ca926b97c4b2962a5053e$c3664de8591fa8e8550295d94d02aa24580ec3aae78a435fdfc792b5e7e68b8c
+  nadia.upton@ledgerline.example:
+    name: Nadia Upton
+    title: Account Manager
+    employee_id: E128
+    role: am
+    active: true
+    password_hash: pbkdf2_sha256$200000$89128feaa0b871bc687dcd7ff2647eae$ce0c2a14a78b9e81c3b20c3ff74270f5f613b8761fc068ef2a28b52a92e743d8
+  daniel.banerjee@ledgerline.example:
+    name: Daniel Banerjee
+    title: Head of Customer Success
+    employee_id: E120
+    role: approver
+    active: true
+    password_hash: pbkdf2_sha256$200000$a15320412b3f05506b714e37d2516c1c$0a3f99e05a78f9de483cac1bc1bd22f1cb687f33999fec3b5ee3a326b65cae3a
+  maya.lindqvist@ledgerline.example:
+    name: Maya Lindqvist
+    title: Chief Operating Officer
+    employee_id: E134
+    role: approver
+    active: true
+    password_hash: pbkdf2_sha256$200000$7ec88995bbf09ace7035b5603288dda7$0fbd65b4497e2bbbd498a9172c52c242110b322350d4ef5a6b77475e54b60ec9

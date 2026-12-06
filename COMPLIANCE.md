@@ -1,7 +1,7 @@
 # Compliance checklist: every non-negotiable, where it is enforced, and the test that holds it
 
 Checked against the code at the Phase 6 commit. "Enforced" means the code path that makes the rule hold;
-"Test" means the test that fails if it stops holding. Run `pytest -q` (112 tests).
+"Test" means the test that fails if it stops holding. Run `pytest -q` (124 tests).
 
 | # | Rule (CLAUDE.md / kickoff) | Status | Enforced in | Test |
 |---|---|---|---|---|
@@ -25,8 +25,10 @@ Checked against the code at the Phase 6 commit. "Enforced" means the code path t
 
 ## Known limits (not violations, but a reviewer should know)
 
-- **Reviewer identity is a picker with no login.** Anyone can choose "Maya Lindqvist" and approve a discount.
-  The gate is real in code; the identity behind it is not. Real use needs SSO.
+- **Sign-in is a demo, not SSO.** The approver's name now comes from a sign-in (`auth.py`, `auth_users.yaml`:
+  salted PBKDF2 hashes, lockout after 5 failures), and only a signed-in Maya or Daniel sees the discount
+  release (`tests/test_app.py::test_only_signed_in_approver_sees_discount_release`). But the accounts and the
+  shared demo password are fictional and published in the README, so it protects nothing. Real use needs SSO.
 - **Discount wording is caught by a pattern list.** An unusual phrasing ("we'll cover the difference") could
   get past it. The token-by-token number check is the backstop: any changed price or total blocks the draft.
 - **The live model path has never made a real API call** (no credentials here); it is tested with a fake

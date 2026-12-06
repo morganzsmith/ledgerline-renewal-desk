@@ -20,3 +20,23 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Backtest** covers all renewals from 2023 to Oct 2026. Each renewal is scored only on signals that existed 90 days before it, and coverage is reported by period. Disputes are measured only where ticket history exists (Jul 2026 on).
 - Top-50 tie at the cutoff: tied accounts are included (so the group can be 51).
 - Competitor mentions: from the `competitor` field on opportunities plus a local ticket keyword scan. Reviews can't be joined to accounts.
+
+## 2026-12-06 — Phase 1: ingest + dossier
+
+**Built:** `ingest/` (one adapter per source, each checks the columns it relies on), `dossier/finance.py` (invoice state as of any date + local payment matcher), `dossier/pricing.py`, `dossier/ticket_rules.py`, `dossier/build.py` (`build_dossiers(as_of)`, `renewal_queue`), `cli.py`. 31 tests.
+
+**Point-in-time design.** For as_of before the 2026-10-31 snapshot, customers.csv is a *future* snapshot, so plan, seats, ARR, renewal date and top-50 rank come from the contract term in force at as_of, and active/churned from signup and churn dates. For the live date, everything comes from customers.csv as the spec says, cross-checked against contracts (no mismatches). Payments count as matched only once `applied_date <= as_of`; before that, the same local matcher runs on them as on today's 7 unmatched receipts. Tickets are open at as_of if `resolved_at` is blank or later than as_of.
+
+**What we got wrong, and changed:**
+- Phase 0 note said ranks 50 and 51 tie. Wrong: the tie is at ranks 49–50, both inside the top 50. Corrected in data_map.
+- First run of the payment matcher crashed on an empty payment frame (pandas 3 `Series.map` with an empty mapper casts to float). Replaced the maps with dict lookups.
+- **Dispute rules, first pass:** 37 hits on 421 Billing+uncategorised tickets, after reading all 185 Billing tickets by hand. False positives: customers whose *own clients* were double-charged (T880189, T880267, T880541). Misses: renewal/legacy-price objections (T880455, T880156), unexpected extra charges (T880713, T880373). Added `renewal_price_objection` and `unexpected_extra_charge` and a client-context exclusion. Second pass: 44 hits, no false positives in a full read of the hit list. Known miss: T880432 (cancelled module still charged, wording "clients weren't" trips the exclusion). Precision has been eyeballed only, not measured against a labelled set.
+- Rule list (local regex, `dossier/ticket_rules.py`): double_charge, chargeback, refuse_to_pay, should_not_be_charged, waiver_not_honoured, promised_price_missing, wrong_seat_count, wrong_amount_to_us, plan_billing_wrong, refund_demand, renewal_price_objection, unexpected_extra_charge. Escalation: legal, regulator, chargeback, cancellation, the word "escalat", and priority urgent. Escalations count only while the ticket is open.
+- A dispute counts if the ticket is still open at as_of or was created in the last 90 days (`dispute_lookback_days`).
+
+**Surprises on real records:**
+- `invoices.paid_date` = finance's *applied* date (100% equal), not when the customer paid. Cash application lags receipt by up to 23 days. Late-payment outcomes in the backtest must use `payments.received_date`, or finance's lag gets counted as the customer paying late.
+- The Enterprise $12,000 platform fee is on every 2024-priced Enterprise contract too. CLAUDE.md's pricing table shows it only in the 2025 column. The code takes the fee off for both years; otherwise every 2024 Enterprise contract would look like a custom price.
+- C1030 Mercer & Banerjee: the overdue invoice INV-25718 is the very invoice their dispute ticket T880648 complains about ("cancelled the time tracking module… here it is again on INV-25718"). Added `disputed_in_ticket` on invoice lines (invoice IDs read from ticket text locally). Collections policy says not to chase a disputed invoice.
+- C1426: a dispute ticket says "renewed at 35% more… filed a complaint with state consumer affairs", but contracts show a flat renewal at $68. Either the complaint refers to something outside contracts, or the record is wrong. Flagged for a person; the tool doesn't try to reconcile it.
+- Live queue on 2026-10-31: 98 renewals, 33 call accounts, 7 overdue (8 before payment matching), 2 paid-but-unmatched, 6 disputes, 1 open escalation, 0 uplifts, 3 accounts below plan minimum seats.

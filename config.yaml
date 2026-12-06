@@ -1,0 +1,26 @@
+# Ledgerline Renewal Desk — every threshold the tool uses lives here.
+data_room_path: data_room
+# The data room's own "today" (data_room/README.md). Default as-of for the live queue.
+data_snapshot_date: "2026-10-31"
+default_as_of: "2026-10-31"
+
+renewal_window_days: 90
+overdue_days: 7              # invoice is "overdue" only when MORE than this many days past due
+top_n_by_arr: 50             # ties at the cutoff are included
+growth_call_seat_threshold: 25   # working rule, not written policy (CLAUDE.md). Shown in the UI.
+
+# Ticket signals (detected locally; ticket text never leaves the machine)
+dispute_lookback_days: 90    # a dispute ticket counts if still open at as-of OR created within this many days
+competitors: [FeeLedger, Retainly, Billwright, Tallyfirm, Practico]
+
+pricing:
+  list_2024: {Core: 45, Growth: 65, Enterprise: 85}
+  list_2025: {Core: 47, Growth: 68, Enterprise: 88}
+  price_2025_effective: "2025-01-01"
+  # Data shows the $12,000 Enterprise fee on 2024-priced contracts too, not only 2025.
+  platform_fee: {Core: 0, Growth: 0, Enterprise: 12000}
+  min_seats: {Core: 8, Growth: 12, Enterprise: 20}
+
+model:
+  name: claude-sonnet-5-5
+  max_tokens: 1200

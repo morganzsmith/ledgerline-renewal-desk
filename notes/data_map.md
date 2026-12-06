@@ -64,7 +64,7 @@ Integrity: no orphan customer_ids anywhere; no duplicate IDs; every matched paym
 5. **236 tickets (23%) have no category.** Some are plainly billing ("Reduce seats to 1…", disputes about charges). Keyword hits for dispute language: 50 in Billing, 23 uncategorised, 20 in other categories.
 6. **Contacts that left:** 52 contacts are "left the firm; still on invoice emails". The local fill-in must skip them when picking the addressee.
 7. **Seats below plan minimum:** 7 active accounts are below the minimum seat count in the price list (Core 8, Growth 12, Enterprise 20). I'll flag them; I won't auto-raise them.
-8. **Top-50 tie at the cutoff:** rank 50 and 51 both have current_arr 43,680 (C1111, C1282, both Enterprise). Both are Enterprise, so they're call accounts anyway, but the ranking needs a tie rule.
+8. ~~Top-50 tie at the cutoff~~ **Corrected in Phase 1:** C1111 and C1282 share 43,680 at ranks **49–50**. Rank 51 is 42,624, so there's no tie across the cutoff today. The tie rule (ties included) is kept and tested on synthetic data.
 9. payer_name ≠ customer name on 416 matched payments (upper-case, suffix dropped: "WESTBROOK CONSULTING" vs "Westbrook Consulting Group"). The matcher has to normalise.
 
 ## Where the real data contradicts CLAUDE.md

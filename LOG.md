@@ -404,3 +404,29 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Limit:** still a word list. A determined rewording could get past it, so it backs up the person
   approving rather than replacing them.
 - **Tests:** 185 → 224, all passing. Self-checks: 12/12.
+
+## 2026-12-06 — Hosted mode: one demo, many visitors (SHIP step 1)
+- **Why.** On Streamlit Community Cloud every visitor shares one process and one disk. The review store
+  wrote to `out/`, so one judge's approvals would have appeared for the next.
+- **What changed** (when `LEDGERLINE_HOSTED=1`, set by env var or secrets; `hosting.py`):
+  - **Per-session folder.** Each browser session gets a private folder under the system temp
+    directory (random 128-bit name, mode 700). The review store uses it; locally nothing changes.
+  - **Reset my demo** in the sidebar clears this session's approvals, outbox and handoff.
+  - **Cleanup.** Folders older than 24 hours are removed when a new session starts.
+  - **Mock is forced** whatever `config.yaml` says, and Settings shows "mock (forced: hosted demo)".
+  - **No writes into the repo folder.** The backtest re-run is turned off (it writes `out/` and takes
+    45 s of a shared CPU), and bytecode isn't written.
+- **Tests** (`tests/test_hosting.py`):
+  - Two simulated visitors approve and agree different accounts. Neither sees the other's outbox,
+    queue or finance sheet.
+  - Reset clears only its own session.
+  - Mock is forced even when config says live.
+  - A full hosted session changes no file in the repo.
+  Also checked by hand: a real server started with `LEDGERLINE_HOSTED=1` and no arguments served
+  with no errors, and created no files in the repo folder.
+- **A mistake in my own test, caught by the suite.** To fake a "live" config, my first version changed
+  the dict that `settings.load_config()` returns. That dict is cached and shared, so "live" leaked
+  into three later tests. `config.yaml` was never touched. The test now changes a copy.
+- **Trade-off:** reloading the page starts a new session, so a visitor's approvals don't survive a
+  refresh. That's acceptable for a demo, and the sidebar says so.
+- **Tests:** 224 → 231, all passing. Self-checks: 12/12.

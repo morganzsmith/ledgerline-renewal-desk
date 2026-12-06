@@ -3,6 +3,9 @@
     streamlit run app.py              # mode from config.yaml (mock by default)
     streamlit run app.py -- --mock    # force mock: no API key, nothing leaves the machine
     streamlit run app.py -- --live    # live model calls (fictional data room only, see DATA_FLOW.md)
+
+Hosted (Streamlit Community Cloud): set LEDGERLINE_HOSTED=1 (env var or secrets). Each browser session then
+gets its own state folder, mock mode is forced, and nothing is written into the repo folder (hosting.py).
 """
 from __future__ import annotations
 
@@ -11,6 +14,9 @@ import sys
 import time
 from datetime import date
 
+if os.environ.get("LEDGERLINE_HOSTED", "").strip().lower() in {"1", "true", "yes", "on"}:
+    sys.dont_write_bytecode = True   # hosted: no __pycache__ written into the repo folder
+
 import pandas as pd
 import streamlit as st
 
@@ -18,6 +24,7 @@ from auth import Throttle, authenticate, demo_user
 from selfcheck import run_selfchecks
 from queue_filters import FLAG_ORDER, account_flags, any_flag, matches
 from draft.egress import live_calls_allowed
+from hosting import is_hosted, reset_session, session_dir
 from handoff import change_sheet, change_sheet_markdown
 from review_store import DISCOUNT_APPROVERS, GateError, ReviewStore
 from settings import load_config
@@ -45,7 +52,15 @@ h2 { font-weight: 650; }
 </style>""", unsafe_allow_html=True)
 
 CFG = load_config()
-MODE = "mock" if "--mock" in sys.argv else "live" if "--live" in sys.argv else CFG["ai"]["mode"]
+try:
+    _SECRETS = dict(st.secrets)
+except Exception:   # no secrets file (local runs)
+    _SECRETS = {}
+HOSTED = is_hosted(_SECRETS)
+if HOSTED:
+    sys.dont_write_bytecode = True
+# Hosted: always mock. There's no API key on the server and nothing may leave it, whatever config.yaml says.
+MODE = ("mock" if HOSTED or "--mock" in sys.argv else "live" if "--live" in sys.argv else CFG["ai"]["mode"])
 ACTION_LABEL = {"send": "Ready to send", "review": "Review", "call_review": "Call + review",
                 "finance_first": "Finance first", "hold": "Hold"}
 
@@ -103,6 +118,16 @@ st.sidebar.markdown(f'<div class="ll-user">Signed in as <b>{USER.name}</b><br><s
                     unsafe_allow_html=True)
 if st.session_state.get("auto_signed_in"):
     st.sidebar.caption("Signed in automatically (LEDGERLINE_AUTO_SIGN_IN). Unset it for the full demo.")
+if HOSTED:
+    st.sidebar.caption("**Hosted demo.** Your approvals, outbox and finance handoff are private to this browser "
+                       "session and aren't shared with other visitors. Reloading the page starts afresh.")
+    if st.sidebar.button("Reset my demo", icon=":material/restart_alt:",
+                         help="Clear this session's approvals, outbox and finance handoff."):
+        reset_session(st.session_state)
+        st.session_state["demo_reset"] = True
+        st.rerun()
+    if st.session_state.pop("demo_reset", False):
+        st.sidebar.success("Demo reset: no approvals, empty outbox.")
 if st.sidebar.button("Sign out", icon=":material/logout:"):
     del st.session_state["user"]
     st.session_state.pop("auto_signed_in", None)
@@ -151,7 +176,8 @@ st.sidebar.caption(f"**AI:** {MODE} mode. {'Live calls allowed: ' + why if ok el
                    "goes to a mock outbox.")
 
 W = get_world(as_of.isoformat(), MODE)
-S = ReviewStore(W.as_of)
+# Hosted: each browser session keeps its own review state; locally it's out/ (or LEDGERLINE_STATE_DIR).
+S = ReviewStore(W.as_of, session_dir(st.session_state) / f"review_state_{W.as_of}.json" if HOSTED else None)
 
 
 @st.cache_resource(show_spinner="Running self-checks...")
@@ -632,7 +658,11 @@ elif page == "Metrics":
 
     st.subheader("Backtest: rules as of 90 days before each renewal, 2023 to Oct 2026")
     bt_path = ROOT / "out" / "backtest.csv"
-    if st.button("Run backtest (about 45 s)" if not bt_path.exists() else "Re-run backtest"):
+    if HOSTED:
+        st.caption("Re-running the backtest is turned off on the hosted demo (it writes into the app folder and "
+                   "takes about 45 s). The results shown are committed with the code, and a test fails if they drift. "
+                   "Run `python cli.py backtest` locally to rebuild them.")
+    elif st.button("Run backtest (about 45 s)" if not bt_path.exists() else "Re-run backtest"):
         bar = st.progress(0.0)
         write_outputs(run_backtest(W.dr, CFG, progress=bar.progress), CFG)
         st.rerun()
@@ -708,7 +738,9 @@ elif page == "Settings":
     c2.dataframe(pd.DataFrame(list(CFG["rules"]["points"].items()), columns=["Signal", "Points"]),
                  hide_index=True, width="stretch")
     st.subheader("AI")
-    ai = [("Mode this session", MODE), ("Configured mode", CFG["ai"]["mode"]),
+    ai = [("Mode this session", MODE + (" (forced: hosted demo)" if HOSTED else "")),
+          ("Hosted demo", "yes: per-session state, mock forced" if HOSTED else "no"),
+          ("Configured mode", CFG["ai"]["mode"]),
           ("Data source", CFG["ai"]["data_source"]),
           ("Legal approval reference", CFG["ai"].get("legal_approval_reference") or "none (real records blocked)"),
           ("Provider", CFG["ai"]["provider"]), ("Model", CFG["model"]["name"]),

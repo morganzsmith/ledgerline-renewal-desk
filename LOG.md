@@ -571,3 +571,47 @@ Running log of what we tried, what the tool got wrong on real records, and what 
    target was about 600.
 5. **Publishing the fictional data room:** for the lead to confirm against the challenge rules. No
    change.
+
+## 2026-12-06 — Final check before hand-in (SHIP step 6)
+- **What changed while shipping, and why** (steps 0–5):
+  - **Both audit blockers closed.**
+    - The model may no longer write numbers, amounts or dates in words, or talk about money in an email.
+    - Any AM edit that implies a discount goes to Maya or Daniel.
+    - Reply-by dates never fall on the send day, and the first-run prompt is gone.
+  - **Hosted mode** (`LEDGERLINE_HOSTED=1`), because a public link is one process for every visitor:
+    - each browser session keeps its own approvals;
+    - "Reset my demo";
+    - mock mode forced;
+    - nothing written into the repo folder.
+  - **Zero-help entry:** the sign-in page lists the demo accounts with one-click buttons, and the first
+    page opens with a Start-here tour using real customer IDs.
+  - **For AI agents, which see an empty page without JavaScript:** `docs/SNAPSHOT.md`. It's built by
+    `cli.py snapshot` from the same code, checked against drift by a test, and served as text at
+    `/app/static/SNAPSHOT.txt`.
+  - **Community Cloud setup:**
+    - exact pins, checked for Linux / Python 3.12;
+    - gitignored secrets;
+    - a keep-alive workflow that also catches a missing `LEDGERLINE_HOSTED`.
+  - **Public-repo clean-up:**
+    - prompts moved to `working/prompts/`;
+    - transcript redacted (email, username, name);
+    - the lead's files committed.
+  - **Bug found on the way:** `cli.py dossier` crashed for 86 of 98 accounts (numpy booleans).
+- **Final checks on commit `ba9d679`:**
+  - full suite 247 passed; `cli.py selfcheck` 12/12, exit code 0.
+  - **Fresh clone, the way Community Cloud runs it:**
+    - Python 3.12 with pip;
+    - `pip install -r requirements.txt` with no cache in 17 s;
+    - `LEDGERLINE_HOSTED=1 streamlit run app.py` with no arguments, an empty home folder and no keyboard
+      input: serving after 2 s, with no prompt or error;
+    - `/app/static/SNAPSHOT.txt` served as `text/plain`.
+  - **Real-browser tour in that clone, 15/15:** sign-in panel, one-click sign-in, Start here, approve,
+    mock outbox, customer agreed, finance sheet, review why-box, every page with no exception, Metrics
+    with the re-run turned off, 12/12 self-checks, and the text-version link.
+    - The session's server-side state held exactly that approval and agreement.
+    - The keep-alive script passed against it.
+    - Nothing was written into the clone.
+- **Not verified here:**
+  - Streamlit Cloud itself: the build and its real sleep page.
+  - The live model path: still never called with a real API key.
+  - The first deploy and the first keep-alive run are the real tests.

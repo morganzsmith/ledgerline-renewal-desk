@@ -33,18 +33,40 @@ def r_escalation(d, c):
 
 
 def r_dispute(d, c):
-    if d.dispute:
-        n = len(d.dispute_tickets)
-        open_n = sum(t.open_at_as_of for t in d.dispute_tickets)
-        linked = [i.invoice_id for i in d.overdue_invoices if i.disputed_in_ticket]
-        extra = f"; disputed invoice {', '.join(linked)} is overdue, do not chase" if linked else ""
-        return RuleHit(code="billing_dispute", points=c["points"]["dispute"], action=Action.hold,
-                       reason=f"{n} billing dispute ticket(s), {open_n} still open: hold, AM handles it{extra}",
-                       review_reason="Billing dispute")
+    """Open dispute -> hold. Dispute solved within the lookback -> a person reviews, with a warning.
+    (Decided after Phase 2: all 6 disputes in the live window were already solved.)"""
+    if not d.dispute:
+        return None
+    open_t = [t for t in d.dispute_tickets if t.open_at_as_of]
+    kinds = ", ".join(sorted({r for t in d.dispute_tickets for r in t.reasons}))
+    if open_t:
+        return RuleHit(code="billing_dispute_open", points=c["points"]["dispute"], action=Action.hold,
+                       reason=f"{len(open_t)} open billing dispute ticket(s) ({kinds}): hold, AM handles it",
+                       review_reason="Open billing dispute")
+    last = max(t.created for t in d.dispute_tickets)
+    return RuleHit(code="billing_dispute_recent", points=c["points"]["dispute"], action=Action.review,
+                   reason=f"Billing dispute solved recently (latest raised {last}; {kinds}): "
+                          f"AM should know before reaching out",
+                   review_reason="Recent billing dispute (solved)")
+
+
+def r_disputed_overdue(d, c):
+    """Collections policy: do not chase an invoice the customer has disputed. If every overdue
+    invoice is named in a dispute ticket, the AM handles it, not finance."""
+    od = d.overdue_invoices
+    if od and all(i.disputed_in_ticket for i in od):
+        ids = ", ".join(f"{i.invoice_id} (ticket {i.disputed_in_ticket})" for i in od)
+        return RuleHit(code="overdue_invoice_disputed", action=Action.hold,
+                       reason=f"Overdue invoice is disputed: {ids}. Do not chase; AM resolves the dispute first",
+                       review_reason="Overdue invoice is disputed")
 
 
 def r_overdue(d, c):
     if d.overdue:
+        if all(i.disputed_in_ticket for i in d.overdue_invoices):
+            return RuleHit(code="overdue_invoice", points=c["points"]["overdue"],
+                           reason=f"{len(d.overdue_invoices)} invoice(s) overdue, ${d.overdue_amount:,.0f} "
+                                  f"(disputed: see hold)")
         oldest = max(i.days_past_due for i in d.overdue_invoices)
         return RuleHit(code="overdue_invoice", points=c["points"]["overdue"], action=Action.finance_first,
                        reason=f"{len(d.overdue_invoices)} invoice(s) overdue, ${d.overdue_amount:,.0f}, "
@@ -182,7 +204,7 @@ def r_unmatched(d, c):
 
 
 RULES: list[Rule] = [
-    r_escalation, r_dispute, r_overdue, r_call_account, r_custom_price, r_data_issue,
+    r_escalation, r_dispute, r_disputed_overdue, r_overdue, r_call_account, r_custom_price, r_data_issue,
     r_seat_use, r_usage_falling, r_logins_falling, r_nps, r_nps_falling, r_price_rise_unhappy,
     r_last_seat_cut, r_competitor, r_written_off, r_open_tickets, r_uplift, r_unmatched,
 ]
@@ -230,8 +252,13 @@ def assess(d: Dossier, cfg: dict | None = None) -> Assessment:
     offer = build_offer(d, cfg, hits)
 
     review = [h.review_reason for h in hits if h.review_reason]
-    if offer.seat_option and offer.seat_option.direction == "reduce" and rc["right_size_requires_review"]:
-        review.append("Right-size offer lowers ARR")
+    right_size = None
+    if offer.seat_option and offer.seat_option.direction == "reduce":
+        right_size = offer.seat_option
+        if not rc["right_size_in_email"]:
+            offer = offer.model_copy(update={"seat_option": None})
+        else:
+            review.append("Right-size offer lowers ARR")
 
     gating = [h for h in hits if h.action is not None]
     if gating:
@@ -259,11 +286,14 @@ def assess(d: Dossier, cfg: dict | None = None) -> Assessment:
         variant = "standard"
 
     notes = [h.reason for h in hits if h.code in ("paid_but_unmatched", "overdue_invoice")]
+    if action == Action.finance_first and d.dispute:  # finance must know before contacting them
+        notes.append("Warning: customer raised a billing dispute recently. Tell the AM before contacting "
+                     "(collections policy)")
     return Assessment(
         customer_id=d.customer_id, risk_score=score, risk_band=band,
         drivers=[h for h in hits if h.points], hits=hits, offer=offer,
         next_action=action, action_reason=why, review_reasons=review,
-        email_variant=variant, finance_notes=notes,
+        email_variant=variant, finance_notes=notes, right_size_option=right_size,
     )
 
 

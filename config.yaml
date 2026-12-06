@@ -43,7 +43,9 @@ rules:
   seat_use_very_low: 0.40
   seat_add_headroom: 0.10      # proposed extra seats = max(1, ceil(seats * headroom))
   right_size_target_use: 0.80  # right-size option = ceil(active_users / this), never below plan minimum
-  right_size_requires_review: true   # offering fewer seats lowers ARR, so a person signs off
+  # Decided after Phase 2: the right-size number goes to the AM only (dossier / call brief), never into
+  # the customer email. The email renews at current seats and says seat changes are possible.
+  right_size_in_email: false
   usage_falling: -0.10         # 3-month change in active users at or below this = falling
   logins_falling: -0.20
   nps_detractor_max: 6

@@ -57,10 +57,15 @@ def test_gates_route_to_a_person(live, live_a):
         if d.call_account:
             assert a.next_action in (Action.hold, Action.finance_first, Action.call_review)
             assert any(r.startswith("Call account") for r in a.review_reasons)
-        if d.dispute or d.escalation:
+        open_dispute = any(t.open_at_as_of for t in d.dispute_tickets)
+        disputed_overdue = d.overdue and all(i.disputed_in_ticket for i in d.overdue_invoices)
+        if d.escalation or open_dispute or disputed_overdue:
             assert a.next_action == Action.hold and a.email_variant == "none"
         elif d.overdue:
             assert a.next_action == Action.finance_first and a.email_variant == "none"
+        elif d.dispute:  # solved recently: a person looks, with a warning
+            assert a.next_action in (Action.review, Action.call_review)
+            assert "Recent billing dispute (solved)" in a.review_reasons
         if a.review_reasons:
             assert a.next_action != Action.send
         if a.next_action == Action.send:
@@ -94,10 +99,30 @@ def test_thresholds_come_from_config(live, cfg):
     assert a.offer.seat_option and a.offer.seat_option.direction == "add"
 
 
+def test_right_size_is_am_only_never_in_offer(live_a, cfg):
+    assert cfg["rules"]["right_size_in_email"] is False
+    rs = [a for a in live_a.values() if a.right_size_option]
+    assert rs
+    for a in live_a.values():
+        assert a.offer.seat_option is None or a.offer.seat_option.direction == "add"
+        assert "Right-size offer lowers ARR" not in a.review_reasons
+        if a.right_size_option:
+            assert a.right_size_option.direction == "reduce" and a.email_variant != "seat_change"
+
+
 def test_known_accounts(live_a):
-    assert live_a["C1030"].next_action == Action.hold          # dispute on the overdue invoice
+    assert live_a["C1030"].next_action == Action.hold          # overdue invoice INV-25718 is the disputed one
+    assert any(h.code == "overdue_invoice_disputed" for h in live_a["C1030"].hits)
+    assert live_a["C1096"].next_action == Action.call_review   # solved dispute no longer holds a top-3 account
+    assert "Recent billing dispute (solved)" in live_a["C1096"].review_reasons
     assert live_a["C1203"].next_action == Action.hold          # open escalation (letter before action)
     assert live_a["C1188"].next_action != Action.finance_first # paid-but-unmatched is not overdue
     assert any(h.code == "paid_but_unmatched" for h in live_a["C1188"].hits)
     assert live_a["C1469"].next_action == Action.finance_first # one invoice still overdue
     assert live_a["C1314"].next_action == Action.call_review   # top-1 Enterprise
+
+
+def test_finance_is_warned_about_recent_dispute(live_a):
+    a = live_a["C1426"]  # overdue invoice not the disputed one; solved dispute in August
+    assert a.next_action == Action.finance_first
+    assert any("billing dispute" in n for n in a.finance_notes)

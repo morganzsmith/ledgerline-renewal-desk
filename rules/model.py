@@ -42,7 +42,7 @@ class Offer(BaseModel):
     arr: float
     list_price: float
     price_change: Literal["none", "uplift_to_2025_list"]
-    seat_option: Optional[SeatOption] = None
+    seat_option: Optional[SeatOption] = None     # only "add" goes into an offer (see right_size_option)
     effective_date: str
 
     @model_validator(mode="after")
@@ -71,6 +71,7 @@ class Assessment(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)  # every reason a person is needed
     email_variant: Literal["standard", "price_uplift", "seat_change", "call_invitation", "none"]
     finance_notes: list[str] = Field(default_factory=list)
+    right_size_option: Optional[SeatOption] = None  # AM-only: never in the customer email
 
     @property
     def needs_person(self) -> bool:

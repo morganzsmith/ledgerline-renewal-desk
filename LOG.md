@@ -252,3 +252,25 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **The page already listed accounts highest-risk first, but the order was fixed.** It now has a sort control: Risk (high first, the default), Risk (low first), Renewal date, ARR, Customer A–Z. Ties break by renewal date or risk.
 - **Discount approvals stay pinned on top** whatever the sort, because they block a send and only Maya or Daniel can clear them. Before, each new one was inserted at position 0, so several would have listed in reverse order. Now they keep the chosen sort among themselves.
 - 1 new test (134 total). It uses a risk-0 account with a pending discount, so "stays on top under Risk (high first)" is really checked.
+
+## 2026-12-06 — Ongoing self-checks (requested by the project lead)
+- **`selfcheck.py`: 12 checks**, each on a real function. They use the live data or a planted fault ("canary"):
+  - data loads;
+  - the top-50 set equals a fresh sort by ARR, and the dossiers agree;
+  - 7 days past due → not overdue, 8 → overdue, paid and applied → paid;
+  - the Enterprise fee is taken off, 2024 prices are flagged for uplift, and no offer is below list;
+  - no gated account is ready to send;
+  - the guardrail passes a clean real draft and blocks planted discount wording, a wrong price and a wrong date;
+  - every model payload is clean and a planted email is caught;
+  - egress fails closed;
+  - an AM-added discount waits, and a non-approver can't release it (temporary store, never the real state file);
+  - offer ARR adds up;
+  - no mail, Stripe or HubSpot client is loaded, and mock drafting never touches the model client (tripwire client);
+  - every rule hit has a one-line reason.
+  - Under 0.1 s in total.
+- **When they run:** on app load, then every 5 min while the app is in use (`config.yaml` `selfcheck.interval_minutes`), and on demand on the Self-checks page and with `python cli.py selfcheck` (exit 1 on failure).
+- **On failure:** a red error at the top of every page lists each failed check with expected vs got, what it affects and what to do. The sidebar turns red.
+- **Decision made beyond the request:** a failed **critical** check switches sending off. The send buttons are disabled, and `ReviewStore.send_blocked` refuses at the store level too. It seemed wrong to keep one-click sending while, say, the discount check is broken. **Warning**-level failures (change-sheet arithmetic, rule reasons) show the error but don't block.
+- **Tests:** 15 new (149 total). For each critical check, a test breaks the function it protects and confirms the check catches it.
+- **Dead end:** the first "mock outbox" check asserted the `anthropic` package wasn't loaded in mock mode. That failed in the test session, where the live-path tests load it legitimately, and could do the same in a long-running app. "Loaded" isn't "called". Replaced with a behavioural check: generate a mock draft with a client that raises on any use.
+- **Cost:** the test suite now takes about 38 s (was 19 s). The self-check tests each build a fresh world, because they break it on purpose.

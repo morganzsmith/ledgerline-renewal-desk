@@ -64,6 +64,7 @@ class ReviewStore:
         self.decisions: dict[str, Decision] = {}
         self.outbox: list[dict] = []
         self.agreements: dict[str, Agreement] = {}
+        self.send_blocked: str | None = None   # set when a critical self-check fails: nothing may be sent
         if self.path.exists():
             raw = json.loads(self.path.read_text())
             self.decisions = {k: Decision(**v) for k, v in raw.get("decisions", {}).items()}
@@ -85,6 +86,8 @@ class ReviewStore:
 
     def _send(self, w: World, cid: str, subject: str, body: str, reviewer: str, status: str,
               g: GuardrailResult, edited: bool, note: str = "") -> Decision:
+        if self.send_blocked:
+            raise GateError(f"sending is switched off: {self.send_blocked}")
         draft = w.draft(cid)
         d = Decision(customer_id=cid, status=status, reviewer=reviewer, at=now(), subject=subject,
                      body=body, edited=edited, guardrail=g, note=note,

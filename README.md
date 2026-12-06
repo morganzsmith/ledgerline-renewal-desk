@@ -21,7 +21,7 @@ streamlit run app.py -- --mock
 in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "today".
 
 Tests: `pytest -q`. Command line: `python cli.py queue`, `python cli.py dossier C1030`,
-`python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py backtest`
+`python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 
 Live model calls (fictional data room only, see `DATA_FLOW.md`): run `ant auth login` or put
@@ -76,6 +76,22 @@ Sign in as **maria.yardley@ledgerline.example**.
 8. **Settings** shows every threshold, including the Growth call threshold (25 seats, a working rule).
 
 Review state is kept in `out/` (gitignored). Delete it to reset the demo.
+
+## Self-checks
+
+While it runs, the app tests its own important functions, on the live data and on planted faults: a
+discount slipped into a real draft, a wrong price, a wrong date, an email address slipped into a model
+payload, an invoice exactly 7 vs 8 days overdue, an AM trying to release a discount, and more (12 checks,
+`selfcheck.py`). They run when the app loads and every 5 minutes while it's in use
+(`config.yaml` `selfcheck.interval_minutes`), and on demand from the **Self-checks** page.
+
+- **The sidebar shows the status** (e.g. "✓ 12/12 self-checks passed").
+- **If a check fails,** a red error appears at the top of every page. It names the check, says what went
+  wrong (expected vs got), what it affects and what to do.
+- **If a critical check fails** (guardrail check, redaction, approval gates, prices, overdue logic,
+  ranking, discount approvals, model egress, mock outbox), **sending is switched off**. The send buttons are
+  disabled and the review store refuses to send until every critical check passes again.
+- **From the command line:** `python cli.py selfcheck` (exit code 1 on any failure, for a scheduled job).
 
 ## Layout
 

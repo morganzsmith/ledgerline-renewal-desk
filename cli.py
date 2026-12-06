@@ -26,11 +26,22 @@ def flags(d) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest"])
+    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest", "selfcheck"])
     ap.add_argument("customer_id", nargs="?")
     ap.add_argument("--as-of")
     a = ap.parse_args()
     cfg = load_config()
+    if a.cmd == "selfcheck":
+        import sys
+        from selfcheck import run_selfchecks
+        from world import load_world
+        r = run_selfchecks(load_world(a.as_of, "mock"))
+        for x in r.results:
+            print(f"{'PASS' if x.passed else 'FAIL'} [{x.severity}] {x.name}: {x.detail}")
+            if not x.passed:
+                print(f"     affects: {x.affects}\n     fix: {x.fix}")
+        print(r.summary() + (" · SENDING WOULD BE SWITCHED OFF" if r.sending_blocked else ""))
+        sys.exit(1 if r.failures else 0)
     if a.cmd == "backtest":
         from backtest import run_backtest
         from backtest.report import write_outputs

@@ -1,7 +1,7 @@
 # Compliance checklist: every non-negotiable, where it is enforced, and the test that holds it
 
 Checked against the code at the Phase 6 commit. "Enforced" means the code path that makes the rule hold;
-"Test" means the test that fails if it stops holding. Run `pytest -q` (134 tests).
+"Test" means the test that fails if it stops holding. Run `pytest -q` (149 tests).
 
 | # | Rule (CLAUDE.md / kickoff) | Status | Enforced in | Test |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ Checked against the code at the Phase 6 commit. "Enforced" means the code path t
 | 15 | **Works with no API key** (`--mock`) | ✅ | Shipped `config.yaml` `ai.mode: mock`; `anthropic` imported only inside the live path (`draft/llm.py:86`) | `tests/test_redaction.py::test_shipped_config_is_mock_and_unapproved`; `tests/test_review_store.py::test_world_loads_mock_without_key` |
 | 16 | **Thresholds in config**; rules transparent, each with a one-line reason | ✅ | `config.yaml` `rules:`; every `RuleHit` has `reason` | `tests/test_rules.py::test_thresholds_come_from_config`, `::test_every_hit_has_a_one_line_reason` |
 | 17 | **Backtest has no look-ahead** | ✅ | `build_dossiers(as_of)` filters every source by date | `tests/test_backtest.py::test_no_future_data_leaks` (3 dates, truncated data room) |
+| 18 | **The rules keep holding while the app runs** (ongoing self-checks) | ✅ | `selfcheck.py`: 12 checks on the live data and planted faults, run on load, every 5 min and on demand. Any failure → error on every page with details; a critical failure → sending switched off (`app.py` `SEND_OFF`, `review_store.py` `send_blocked`) | `tests/test_selfcheck.py` (each check catches the fault it exists for: a guardrail that passes everything, a redaction that scans nothing, egress that doesn't fail closed, a gated account marked ready, an offer below list, a wrong overdue threshold, a stale top-50 flag, a non-approver releasing a discount, mock mode calling the model, a crash); `tests/test_app.py::test_self_check_failure_shows_error_everywhere_and_switches_sending_off` |
 
 ## Known limits (not violations, but a reviewer should know)
 

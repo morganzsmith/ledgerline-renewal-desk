@@ -7,12 +7,14 @@
 from __future__ import annotations
 
 import sys
+import time
 from datetime import date
 
 import pandas as pd
 import streamlit as st
 
 from auth import Throttle, authenticate
+from selfcheck import run_selfchecks
 from queue_filters import FLAG_ORDER, account_flags, any_flag, matches
 from draft.egress import live_calls_allowed
 from handoff import change_sheet, change_sheet_markdown
@@ -75,7 +77,7 @@ if st.sidebar.button("Sign out"):
     del st.session_state["user"]
     st.rerun()
 as_of = st.sidebar.date_input("As of", value=date.fromisoformat(CFG["default_as_of"]))
-page = st.sidebar.radio("Page", ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"])
+page = st.sidebar.radio("Page", ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks", "Settings"])
 ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
 st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
 st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the tool books no calls. "
@@ -83,6 +85,29 @@ st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the 
 
 W = get_world(as_of.isoformat(), MODE)
 S = ReviewStore(W.as_of)
+
+
+@st.cache_resource(show_spinner="Running self-checks...")
+def get_selfcheck(as_of: str, mode: str, bucket: int):
+    """Re-runs when the as-of date or mode changes, and once per interval (bucket) while in use."""
+    return run_selfchecks(get_world(as_of, mode))
+
+
+INTERVAL = CFG["selfcheck"]["interval_minutes"] * 60
+SC = get_selfcheck(W.as_of, MODE, int(time.time() // INTERVAL))
+if SC.sending_blocked:
+    S.send_blocked = "a critical self-check failed (" + "; ".join(r.name for r in SC.critical_failures) + ")"
+SEND_OFF = bool(S.send_blocked)
+if SC.failures:
+    st.sidebar.error(f"⚠ {SC.summary()}")
+    st.error(
+        f"**Self-check failed: {len(SC.failures)} of {len(SC.results)}.**"
+        + (" **Sending is switched off** until every critical check passes." if SEND_OFF else "") + "\n\n"
+        + "\n\n".join(f"**{r.name}** ({r.severity}): {r.detail}  \n*Affects:* {r.affects}. *What to do:* {r.fix}"
+                      for r in SC.failures)
+        + f"\n\nChecked at {SC.ran_at}. See the Self-checks page.")
+else:
+    st.sidebar.success(f"✓ {SC.summary()}")
 
 
 def decision_label(cid: str) -> str:
@@ -206,7 +231,7 @@ elif page == "Ready to send":
             if a.drivers:
                 st.caption("Risk drivers (none needs a person): " + "; ".join(h.reason for h in a.drivers))
             st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})\n\n{dr.body}")
-        if col2.button("Approve & send", key=f"q_{cid}"):
+        if col2.button("Approve & send", key=f"q_{cid}", disabled=SEND_OFF):
             S.approve(W, cid, reviewer)
             st.rerun()
     sent = [c for c in all_ready if c in S.decisions]
@@ -320,7 +345,7 @@ elif page == "Review":
                          + "; ".join(dec.guardrail.failures))
                 st.text(dec.body)
                 if USER.can_approve_discounts and reviewer in DISCOUNT_APPROVERS:
-                    if st.button("Approve discount & send", key=f"disc_{cid}"):
+                    if st.button("Approve discount & send", key=f"disc_{cid}", disabled=SEND_OFF):
                         S.approve_discount(W, cid, reviewer)
                         st.rerun()
                 else:
@@ -344,7 +369,7 @@ elif page == "Review":
             body = st.text_area("Body", dr.body, height=380, key=f"b_{cid}")
             c1, c2, c3 = st.columns([1, 1, 3])
             if need_reviewer():
-                if c1.button("Approve & send", key=f"a_{cid}", type="primary"):
+                if c1.button("Approve & send", key=f"a_{cid}", type="primary", disabled=SEND_OFF):
                     try:
                         res = S.approve(W, cid, reviewer, subj, body)
                         if res.status == "discount_pending":
@@ -457,6 +482,20 @@ elif page == "Metrics":
         st.caption(f"Uplift check: of the {s['uplift']['renewed']} 2024-priced renewals that renewed, "
                    f"{s['uplift']['renewed_at_2025_list']} actually moved to the 2025 list price. "
                    "Full report: out/backtest_report.md")
+
+elif page == "Self-checks":
+    st.header("Self-checks")
+    st.caption(f"The app tests its own important functions on the live data and on planted faults (a discount "
+               f"slipped into a draft, an email address slipped into a model payload, ...). They run when the "
+               f"app loads and again every {CFG['selfcheck']['interval_minutes']} minutes while it's in use. A "
+               f"failed **critical** check switches sending off. Last run: {SC.ran_at}.")
+    if st.button("Run self-checks now"):
+        get_selfcheck.clear()
+        st.rerun()
+    st.dataframe(pd.DataFrame([{"": "✅" if r.passed else "❌", "check": r.name, "severity": r.severity,
+                                "result": r.detail, "protects": r.what, "affects": r.affects, "ms": r.ms}
+                               for r in SC.results]), hide_index=True, width="stretch")
+    st.caption("Also from the command line: `python cli.py selfcheck` (exit code 1 on any failure).")
 
 elif page == "Settings":
     st.header("Settings (from config.yaml)")

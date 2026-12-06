@@ -96,3 +96,7 @@ hours_saved:
     call_review: 45    # read the brief, prepare and approve the invitation (the call itself is not prep)
     finance_first: 15  # coordinate with finance, then come back to the renewal
     hold: 40           # resolve the dispute or escalation first
+
+# Ongoing self-checks (selfcheck.py). Re-run at most this often while the app is in use, and on demand.
+selfcheck:
+  interval_minutes: 5

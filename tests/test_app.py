@@ -205,3 +205,38 @@ def test_review_sort_by_risk_both_ways_and_discount_pinned(tmp_path, monkeypatch
     a.radio(key="rv_sort").set_value("Renewal date").run()
     dates = [d for *_, d in _review_items(a)[1:]]
     assert dates == sorted(dates) and not a.exception
+
+
+def test_self_check_failure_shows_error_everywhere_and_switches_sending_off(monkeypatch):
+    import streamlit as st
+
+    import selfcheck
+    bad = selfcheck.Check("Canary check", "critical", "protects x", "Every email", "Fix it",
+                          lambda w: selfcheck.expect(False, "expected A, got B"))
+    monkeypatch.setattr(selfcheck, "CHECKS", selfcheck.CHECKS + [bad])
+    st.cache_resource.clear()
+    try:
+        a = signed_in()
+        for page in ("Renewal queue", "Ready to send", "Self-checks"):
+            a.sidebar.radio[0].set_value(page).run()
+            assert not a.exception
+            err = " ".join(e.value for e in a.error)
+            assert "Self-check failed" in err and "Canary check" in err and "expected A, got B" in err
+            assert "Sending is switched off" in err
+        a.sidebar.radio[0].set_value("Ready to send").run()
+        a.multiselect(key="r_am").set_value([]).run()
+        sends = [b for b in a.button if b.label == "Approve & send"]
+        assert sends and all(b.disabled for b in sends)
+    finally:
+        monkeypatch.undo()
+        st.cache_resource.clear()
+
+
+def test_healthy_app_shows_self_checks_passed():
+    import streamlit as st
+    st.cache_resource.clear()
+    a = signed_in()
+    assert not a.error
+    assert any("self-checks passed" in s.value for s in a.sidebar.success)
+    a.sidebar.radio[0].set_value("Self-checks").run()
+    assert len(a.dataframe[0].value) >= 12 and not a.exception

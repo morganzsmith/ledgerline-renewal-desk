@@ -40,3 +40,19 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - C1030 Mercer & Banerjee: the overdue invoice INV-25718 is the very invoice their dispute ticket T880648 complains about ("cancelled the time tracking module… here it is again on INV-25718"). Added `disputed_in_ticket` on invoice lines (invoice IDs read from ticket text locally). Collections policy says not to chase a disputed invoice.
 - C1426: a dispute ticket says "renewed at 35% more… filed a complaint with state consumer affairs", but contracts show a flat renewal at $68. Either the complaint refers to something outside contracts, or the record is wrong. Flagged for a person; the tool doesn't try to reconcile it.
 - Live queue on 2026-10-31: 98 renewals, 33 call accounts, 7 overdue (8 before payment matching), 2 paid-but-unmatched, 6 disputes, 1 open escalation, 0 uplifts, 3 accounts below plan minimum seats.
+
+## 2026-12-06 — Compliance pass before Phase 2 (the Legal ambiguity)
+
+**The ambiguity:** CLAUDE.md rule 5 (no AI vendor approved for real records), `docs/sla_policy.md` (ticket content needs a Legal-approved DPA before it goes to a new vendor), and the open question of whether an existing cloud agreement covers a model. `vendor_bills.csv` shows AWS and Google Workspace but no AI vendor, so a direct Anthropic API is a new vendor.
+
+**What we changed, while no model code exists yet, so later phases build on it:**
+- `config.yaml` `ai:` block, **fail closed**: `mode: mock` by default. Live calls are allowed only for `data_source: data_room_fictional`, or for real records with a `legal_approval_reference` set (null by default).
+- `draft/egress.py`: the single gate in front of the model.
+- `draft/redact.py`: allowlist payload (`extra="forbid"`). **Design change:** the payload carries no customer numbers or dates at all, only bands and placeholders. Code fills real values in locally. Rule 6 asks only that the model not *decide* numbers; not *seeing* them is also data minimisation, and it makes the Phase 3 guardrail simpler (every number in a draft must come from fill-in).
+- `assert_clean`: scans every payload for identifier shapes (emails, C/INV/PAY/T/OPP/P IDs, `$`, numbers, ISO dates) and for every name, website, email and requester in the data room.
+- A test forbids network imports (anthropic, requests, httpx, boto3, …) in any module except `draft/llm.py`.
+- 12 new tests (43 total). DATA_FLOW.md drafted, with the open questions for Legal.
+
+**Things to watch:**
+- Dropped industry, country and headcount from the payload. They would make prose more specific, but together they help re-identify an account. Revisit only if Legal approves.
+- Noted in DATA_FLOW.md: this build used an AI coding assistant on the fictional data room, and it read ticket text and names. That's acceptable for invented data, but the same workflow must not be run on real exports.

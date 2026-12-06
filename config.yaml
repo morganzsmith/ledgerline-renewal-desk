@@ -21,6 +21,17 @@ pricing:
   platform_fee: {Core: 0, Growth: 0, Enterprise: 12000}
   min_seats: {Core: 8, Growth: 12, Enterprise: 20}
 
+# AI egress. FAIL CLOSED: Legal has not approved any AI vendor for real customer records
+# (CLAUDE.md rule 5), and ticket content may not go to a new vendor without a Legal-approved
+# DPA (docs/sla_policy.md). See DATA_FLOW.md for the open questions.
+ai:
+  mode: mock                  # mock = canned drafts, nothing leaves the machine. live = call the model.
+  # Live calls are allowed only when the data is the fictional Scaleworks data room...
+  data_source: data_room_fictional   # data_room_fictional | real_customer_records
+  # ...or, for real customer records, only once Legal has approved a vendor and agreement:
+  legal_approval_reference: null     # e.g. "LEGAL-2027-014: Bedrock under AWS MSA". null = not approved.
+  provider: anthropic                # anthropic (direct API: a NEW vendor) | bedrock (via existing AWS agreement?)
+
 model:
   name: claude-sonnet-5-5
   max_tokens: 1200

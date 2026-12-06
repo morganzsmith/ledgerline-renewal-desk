@@ -76,3 +76,30 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Open dispute → hold; dispute solved in the last 90 days → review** (or call_review), with "Recent billing dispute (solved)" as the reason. C1096 (top-3) is now call_review rather than held.
 - **Knock-on found while implementing:** with solved disputes no longer holding, C1030's overdue invoice would have gone to finance_first, but INV-25718 is the disputed invoice, and collections policy says not to chase it. New rule `overdue_invoice_disputed`: if every overdue invoice is named in a dispute ticket → hold, AM first. And if an account goes to finance_first and has a recent dispute (C1426), the finance note now warns finance to tell the AM first.
 - **New distribution (98):** send 54, call_review 33, finance_first 6, review 3, hold 2. 54 tests.
+
+## 2026-12-06 — Phase 3: templates, drafting, guardrail check, call briefs
+
+**Built:**
+- `templates/renewal.md`: four variants, standard / price_uplift / seat_change (add seats) / call_invitation. The 2024 "price change" email and the calendar link are gone. Every sentence carrying a number is in the template; the model fills only `{{ai:...}}` prose slots.
+- `draft/fill.py`: local fill-in and recipient choice. A call invitation goes to the executive sponsor; other emails go to the billing/admin contact. Contacts who left are skipped.
+- `draft/guardrail.py`: the guardrail check.
+- `draft/llm.py`: system prompt, mock prose, live call.
+- `draft/pipeline.py`: the email pipeline and the call-prep brief.
+- `experiments/compare_exact_numbers.py`.
+- `cli.py draft|brief`.
+- 29 new tests (83 total).
+
+**Live model call** (per the Claude API skill): `claude-opus-5-5`, effort low, structured output (JSON schema with exactly the slots), server-side fallback `"default"`. Refusal and cut-off replies raise and fall back to template prose, recorded as the source. The original config said `claude-sonnet-5-5`, which was my choice, not the user's. Changed to the documented default.
+
+**Result in mock mode, 2026-10-31:** 98 accounts → 54 ready_to_send, 36 needs_review, 8 no_email (hold/finance_first). 0 blocked. 38 call briefs, all passing.
+
+**What we got wrong, and changed:**
+- **Payload and guardrail disagreed.** The payload advertised `{{seats}}`, `{{annual_total}}` and other placeholders to the model, but the guardrail allows the model only five name/date placeholders. A live model following the payload would have been blocked every time. The payload now lists only the five, and a test keeps the two in sync. Mock mode hid this, because the canned text never used number placeholders.
+- **The number check first worked by scrubbing allowed values out of the text.** That could let a wrong number through when it contained an allowed one (seat count 8 hiding inside "$48"). Replaced with whole-token comparison; a test changes "Seats: 19" to "Seats: 9" and must be caught.
+- **A test caught the threat pattern** matching "suspend" but not "suspended". Fixed.
+- **Mock wording:** "close to full" on an account at 9/9 seats, now "at or near your seat limit". The promoter opening thanked customers for "the kind feedback", which refers to their survey answer and breaks our own system prompt. Rewritten.
+
+**Not done / limits:**
+- **No credentials on this machine** (no ANTHROPIC_API_KEY, no `ant` CLI). The live path is tested only with a fake client. **The placeholders-vs-exact-numbers comparison has not been run.** The script is ready: `ant auth login` (or set ANTHROPIC_API_KEY), then `LEDGERLINE_AI_MODE=live .venv/bin/python experiments/compare_exact_numbers.py`.
+- **The price_uplift template is never used on today's queue** (no 2024-priced accounts). It is tested on the 2024-11-01 historical run, where every uplift draft passes the guardrail.
+- **Discount wording is caught by a regex list.** A model could phrase a concession in a way the list doesn't cover ("we'll take care of the difference"). The number check is the stronger backstop: any changed price or total is blocked whatever the wording.

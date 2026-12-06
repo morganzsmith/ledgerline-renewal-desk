@@ -31,3 +31,17 @@ def prepare_outbound(payload: RedactedPayload, cfg: dict, known_identifiers: set
     if not ok:
         raise EgressBlocked(why)
     return assert_clean(payload, known_identifiers)
+
+
+def prepare_exact_numbers_experiment(payload: dict, cfg: dict) -> str:
+    """Phase 3 comparison ONLY: a payload WITH customer numbers (no names or IDs), allowed solely on
+    the fictional data room in live mode. Never reachable from the app. See experiments/."""
+    import json
+    import re
+    ai = cfg.get("ai", {})
+    if ai.get("mode") != "live" or ai.get("data_source") != "data_room_fictional":
+        raise EgressBlocked("exact-number experiment runs only live on the fictional data room")
+    text = json.dumps(payload, sort_keys=True)
+    if re.search(r"@|\bC\d{4}\b|INV-|PAY-|\bT\d{6}\b|OPP-", text):
+        raise EgressBlocked("experiment payload contains an identifier")
+    return text

@@ -35,12 +35,9 @@ class Trend(str, Enum):
     unknown = "unknown"
 
 
-# Placeholders the model may use. Each is filled in locally from the dossier/offer.
-PLACEHOLDERS = [
-    "{{first_name}}", "{{company}}", "{{account_manager}}", "{{renewal_date}}", "{{plan}}",
-    "{{seats}}", "{{new_seats}}", "{{unit_price}}", "{{platform_fee}}", "{{annual_total}}",
-    "{{active_users}}", "{{change_deadline}}",
-]
+# Placeholders the MODEL may use, filled in locally. Numbers (seats, prices, totals, deadlines)
+# are written by the template, never by the model, so they are not offered here.
+PLACEHOLDERS = ["{{first_name}}", "{{company}}", "{{account_manager}}", "{{renewal_date}}", "{{plan}}"]
 
 
 class RedactedPayload(BaseModel):

@@ -16,8 +16,7 @@ One gate decides this: `draft/egress.py`, set in `config.yaml` under `ai:`. It f
 | `live` | `real_customer_records` | empty (shipped default) | **No.** Blocked with "Legal has not approved any AI vendor" |
 | `live` | `real_customer_records` | e.g. `LEGAL-2027-014` | Yes, after Legal records the approval |
 
-Only one file in the codebase may open a network connection: `draft/llm.py`, the model client
-(Phase 3). A test (`tests/test_redaction.py::test_only_one_module_may_touch_the_network`) fails the
+Only one file in the codebase may open a network connection: `draft/llm.py`, the model client. A test (`tests/test_redaction.py::test_only_one_module_may_touch_the_network`) fails the
 build if any other module imports an HTTP or cloud SDK. Every payload passes `assert_clean` inside
 the gate, whoever calls it. The tool reads CSV exports and never writes to Stripe, HubSpot or Zendesk.
 
@@ -25,8 +24,10 @@ the gate, whoever calls it. The tool reads CSV exports and never writes to Strip
 
 Allowlist: `draft/redact.py::RedactedPayload`. Pydantic `extra="forbid"`, so adding a field is a code
 change that a test catches. Every value is a fixed category, a rule code, or a placeholder name.
-**No customer-specific numbers or dates are sent.** The model writes `{{seats}}` and `{{annual_total}}`,
-and code fills the real values in locally afterwards.
+**No customer-specific numbers or dates are sent, and the model may not write any.** Every
+sentence that carries a seat count, price, total or date is written by the template
+(`templates/renewal.md`) and filled in locally. The model writes only short connecting prose, using
+at most five name/date placeholders.
 
 | Field | Values | Why it's needed |
 |---|---|---|
@@ -41,31 +42,53 @@ and code fills the real values in locally afterwards.
 | `nps_trend` | falling / flat / rising / unknown | tone |
 | `price_change` | none / uplift_to_2025_list | whether to explain the 2025 price |
 | `seat_change` | none / add / reduce | whether to explain a seat change |
-| `risk_drivers` | fixed rule codes from `rules/`, e.g. `low_seat_use` | call-brief topics (never free text) |
-| `placeholders` | fixed list: `{{first_name}}`, `{{company}}`, `{{account_manager}}`, `{{renewal_date}}`, `{{plan}}`, `{{seats}}`, `{{new_seats}}`, `{{unit_price}}`, `{{platform_fee}}`, `{{annual_total}}`, `{{active_users}}`, `{{change_deadline}}` | where code will put the real values |
+| `risk_drivers` | fixed rule codes from `rules/`, e.g. `very_low_seat_use`, `billing_dispute_recent`. Sent only for call invitations and call briefs; empty for other emails | call topics (never free text) |
+| `placeholders` | fixed list: `{{first_name}}`, `{{company}}`, `{{account_manager}}`, `{{renewal_date}}`, `{{plan}}` | where code will put the real values |
 
-### Example payload (real output of `redact()` for an Enterprise account in the data room)
+### Example payload: the real payload the pipeline built for the call invitation to an Enterprise, top-3 account
+
+Print one yourself with `.venv/bin/python cli.py draft C1096`.
 
 ```json
 {
   "billing_frequency": "annual",
   "nps": "promoter",
   "nps_trend": "rising",
-  "placeholders": ["{{first_name}}", "{{company}}", "{{account_manager}}", "{{renewal_date}}",
-                   "{{plan}}", "{{seats}}", "{{new_seats}}", "{{unit_price}}", "{{platform_fee}}",
-                   "{{annual_total}}", "{{active_users}}", "{{change_deadline}}"],
+  "placeholders": ["{{first_name}}", "{{company}}", "{{account_manager}}", "{{renewal_date}}", "{{plan}}"],
   "plan": "Enterprise",
   "price_change": "none",
   "renewal_timing": "60_to_90_days",
-  "risk_drivers": [],
+  "risk_drivers": ["billing_dispute_recent", "call_account", "very_low_seat_use", "usage_falling", "logins_falling"],
   "seat_change": "none",
   "seat_utilisation": "low",
-  "template_variant": "call_brief",
-  "token": "09412e11"
+  "template_variant": "call_invitation",
+  "token": "be5f95d0",
+  "usage_trend": "falling"
 }
 ```
 
-The system prompt (Phase 3) is fixed text written by us. It contains no customer data.
+For a standard renewal email the payload is the same shape, with `risk_drivers: []`.
+
+### What else goes in the request
+
+- **System prompt:** fixed text in `draft/llm.py::SYSTEM_PROMPT`. It contains no customer data (tested). It tells
+  the model not to write numbers or dates, not to offer or hint at any discount, credit, waiver or price lock,
+  not to threaten collections, and not to mention tickets, payments or survey answers.
+- **User message:** the payload JSON plus a fixed one-line instruction per slot (`EMAIL_SLOT_GUIDE` / `BRIEF_SLOT_GUIDE`).
+- **Request settings:** model `claude-opus-5-5`, effort `low`, and structured output (`output_config.format` =
+  JSON schema). The reply is a JSON object with exactly the requested slots and nothing else.
+- **Server-side fallback** (`fallbacks: "default"`): if the model declines a request, Anthropic re-runs it on
+  another Claude model. It's the same vendor and the same payload. Legal may want to know that a request
+  can be served by more than one Claude model. Set `model.server_side_fallback: false` to turn it off.
+
+### What comes back and what happens to it
+
+The reply is checked before anything else happens. A **guardrail check** (`draft/guardrail.py`) blocks the draft if:
+- the model's text contains any digit, `$`, `%`, link or email, or a placeholder it may not use;
+- the final, filled draft contains any number or date that isn't in the offer, any discount wording, a price
+  below list, an unfilled placeholder, another customer's name, or a suspension or legal threat.
+
+A blocked draft goes to the review queue with the reasons listed.
 
 ## 3. What never leaves
 
@@ -95,6 +118,14 @@ Checks, all in `tests/test_redaction.py` and run on every commit:
 - **Everything else runs on the AM's or reviewer's machine:** ingest, dossier, rules, dispute
   detection, fill-in, guardrail check and finance handoff. Nothing is stored off-machine.
 
+### The one exception: a fictional-data-only experiment
+
+`experiments/compare_exact_numbers.py` compares placeholder-only drafting with drafting where the model
+**is** given the account's numbers (seats, active users, price, annual total, renewal date; still no names
+or IDs). Its gate (`draft/egress.py::prepare_exact_numbers_experiment`) refuses unless `ai.mode` is `live`
+**and** `ai.data_source` is `data_room_fictional`. It refuses real records **even with** a Legal approval
+reference. The app never calls it.
+
 ## 5. Open questions for Legal
 
 1. **Does the existing AWS agreement cover a model on Amazon Bedrock?** That includes whether a DPA
@@ -111,7 +142,9 @@ Checks, all in `tests/test_redaction.py` and run on every commit:
    the **fictional** Scaleworks data room. The data room states that every company, person and record is
    invented ("Use any of it, in any way"). During development the assistant read data-room files,
    including ticket text and names. That is fine for invented data. **The same development workflow
-   must not be pointed at real exports** without Legal's approval. The rule is in the README, and
+   must not be pointed at real exports** without Legal's approval.
+6. **Server-side fallback:** is it acceptable that a declined request may be re-run on another Claude model
+   from the same vendor? If not, set `model.server_side_fallback: false`. The rule is in the README, and
    `data_source: real_customer_records` stays blocked by default.
 
 ## 6. What the person sees and approves

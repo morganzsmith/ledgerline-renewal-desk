@@ -33,10 +33,16 @@ ai:
   provider: anthropic                # anthropic (direct API: a NEW vendor) | bedrock (via existing AWS agreement?)
 
 model:
-  name: claude-sonnet-5-5
-  max_tokens: 1200
+  name: claude-opus-5-5      # short prose only; effort kept low
+  effort: low
+  max_tokens: 16000
+  server_side_fallback: true # re-run a declined request on Anthropic's recommended fallback model
 
 # Phase 2 rules. Every threshold and weight used by rules/ lives here.
+drafting:
+  change_deadline_days: 30   # seat/plan changes due this many days before renewal (from the current template)
+  invoice_lead_days: 14
+
 rules:
   seat_use_high: 0.90          # > this: propose adding seats
   seat_use_low: 0.60           # < this: seat-cut risk; offer to right-size

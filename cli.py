@@ -26,7 +26,7 @@ def flags(d) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["queue", "dossier"])
+    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief"])
     ap.add_argument("customer_id", nargs="?")
     ap.add_argument("--as-of")
     a = ap.parse_args()
@@ -39,6 +39,23 @@ def main():
                 a = assess(d, cfg)
                 print(f"  {d.renewal_date} {d.customer_id} {d.plan:<10} {d.seats:>3} seats "
                       f"${d.arr:>9,.0f}  risk {a.risk_score:>3}  {a.next_action.value:<13} {flags(d)}")
+    elif a.cmd in ("draft", "brief"):
+        from draft.pipeline import draft_brief, draft_email
+        from draft.redact import known_identifiers
+        dr = load_data_room(cfg["data_room_path"])
+        d = next(x for x in ds if x.customer_id == a.customer_id)
+        asmt, idents = assess(d, cfg), known_identifiers(dr)
+        if a.cmd == "brief":
+            print(draft_brief(d, asmt, cfg, idents).markdown())
+        else:
+            e = draft_email(d, asmt, dr.contacts, cfg, idents, set(dr.customers.name))
+            print(f"STATUS: {e.status}  variant: {e.variant}  source: {e.model_source}")
+            print("Why a person:", e.review_reasons or "-", "| note:", e.note or "-")
+            if e.body:
+                print(f"To: {e.to.first_name} {e.to.last_name} <{e.to.email}> ({e.to.role})")
+                print(f"Subject: {e.subject}\n\n{e.body}")
+                print("Guardrail:", "passed" if e.guardrail.passed else e.guardrail.failures)
+                print("\nPayload sent to model:", e.payload_json)
     else:
         d = next(x for x in ds if x.customer_id == a.customer_id)
         a = assess(d, cfg)

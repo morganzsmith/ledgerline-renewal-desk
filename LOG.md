@@ -492,3 +492,45 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Bug found on the way** (logged above): `python cli.py dossier` crashed for 86 of 98 accounts.
 - **Tests:** 240 → 247 (snapshot drift and determinism, served copy identical, the JSON dump, the CLI
   command). All passing. Self-checks: 12/12.
+
+## 2026-12-06 — Deploy setup for Streamlit Community Cloud (SHIP step 4)
+- **Exact pins.** `requirements.in` holds the top-level versions the tests ran on. `requirements.txt`
+  is generated from it with exact pins for all 54 packages, for macOS and Linux.
+  - Every pin that applies on macOS matches the tested `.venv`. The three that differ apply only on
+    Windows (`colorama`), browser Python (`httpx2-jsfetch`) or non-Mac systems (`watchdog`, which
+    Streamlit uses on Linux).
+  - **Linux check without Docker:** resolving for Linux x86-64 on Python 3.12, pre-built packages
+    only, gives the same set.
+  - **Dead end in my check:** my first comparison dropped every line mentioning `emscripten`,
+    including two packages pinned for all platforms *except* it, and reported a false difference.
+- **Secrets:** `.streamlit/secrets.toml` is gitignored. The only secret needed is
+  `LEDGERLINE_HOSTED = "1"`. No `--mock` argument is needed: config is mock by default, and hosted
+  mode forces it.
+- **Keep-alive** (`.github/workflows/keep-alive.yml` and `.github/scripts/keep_alive.py`): every
+  6 hours, and on demand, Playwright opens `LIVE_URL`, clicks "Yes, get this app back up!" if the app
+  is asleep, and waits up to 5 minutes for the sign-in page with the Demo accounts panel. On failure
+  it exits 1 and uploads a screenshot. It also fails if the panel is missing, which means
+  `LEDGERLINE_HOSTED` isn't set. Tested locally with the installed Chrome:
+  - awake: OK;
+  - a stand-in sleep page with the same button text: clicks, then OK;
+  - app without hosted mode: fails with the explanation;
+  - dead URL: clean failure, no traceback;
+  - no `LIVE_URL`: clean failure.
+
+  **Bug caught:** the first version passed the non-hosted app, because "Demo accounts" also appears
+  in the local warning text. It now matches the panel's heading.
+
+  **Not tested:** Streamlit Cloud's real sleep page. The first live run is the test.
+- **Boot path, the way the host runs it.** I made a fresh clone, then:
+  - created a Python 3.12 environment with pip;
+  - ran `pip install -r requirements.txt` with no cache (16 s, `pip check` clean);
+  - started `LEDGERLINE_HOSTED=1 streamlit run app.py` with no arguments, an empty home folder and no
+    keyboard input. It served after 2 s, with no prompt.
+
+  A real-browser tour then passed 15/15: one-click sign-in, Start here, approve, outbox, customer
+  agreed, finance sheet, the review why-box, every page with no exception, Metrics with the re-run
+  turned off, 12/12 self-checks, and the text-version link. The session's own state file on the
+  server held exactly that approval and agreement. The full suite on Python 3.12 in the clone: 247
+  passed. Nothing was written into the clone.
+  - **My tour script was wrong twice:** it matched buttons by exact text, but icons add text; and it
+    clicked a button inside a collapsed section, which a real user opens first. The app was fine.

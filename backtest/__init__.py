@@ -104,8 +104,7 @@ def run_backtest(dr, cfg, progress=None) -> pd.DataFrame:
             }
             for h in a.hits:
                 row[f"sig_{h.code}"] = True
-            # Candidate signal NOT in the rules: paid late in the 12 months before as-of.
-            row["cand_paid_late_last_12m"] = _paid_late_before(dr, cfg, x.customer_id, as_of)
+            row["late_payments_last_12m"] = d.late_payments_last_12m
             rows.append(row)
         if progress:
             progress((k + 1) / len(groups))
@@ -118,24 +117,6 @@ def run_backtest(dr, cfg, progress=None) -> pd.DataFrame:
     df["clean"] = ~df.churn & ~df.late_bad & ~df.dispute_bad
     df["outcome_complete"] = df.churn | df.late_observable
     return df
-
-
-def _paid_late_before(dr, cfg, cid, as_of: pd.Timestamp) -> bool:
-    """Point-in-time: only payments received on or before as-of, invoices due in the prior 12 months."""
-    inv = dr.invoices[(dr.invoices.customer_id == cid) & (dr.invoices.due_date <= as_of)
-                      & (dr.invoices.due_date > as_of - pd.Timedelta(days=365))]
-    if inv.empty:
-        return False
-    pay = dr.payments[dr.payments.received_date <= as_of].set_index("invoice_id").received_date
-    od = cfg["overdue_days"]
-    for i in inv.itertuples():
-        rec = pay.get(i.invoice_id)
-        if rec is not None and pd.notna(rec):
-            if (rec - i.due_date).days > od:
-                return True
-        elif (as_of - i.due_date).days > od:
-            return True
-    return False
 
 
 from backtest.report import hours_saved, summarise  # noqa: E402,F401

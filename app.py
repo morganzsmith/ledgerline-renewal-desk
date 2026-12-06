@@ -288,7 +288,7 @@ elif page == "Metrics":
     import copy
 
     from backtest import run_backtest
-    from backtest.report import hours_saved, summarise, write_outputs
+    from backtest.report import hours_saved, summarise, weak_spots, write_outputs
     from settings import ROOT
 
     st.header("Metrics")
@@ -332,11 +332,7 @@ elif page == "Metrics":
         m[2].metric("Churn", f"{s['outcome_shares']['churn']:.0%}")
         m[3].metric("Uplift ARR caught", f"${s['uplift']['arr']:,.0f}", f"{s['uplift']['renewals']} renewals",
                     delta_color="off")
-        st.warning("**Where the rules do badly.** The risk score barely separates bad renewals from good ones "
-                   f"overall (AUC {s['auc'].iloc[0].bad}; 0.5 is a coin flip), and it does not predict late "
-                   "payment at all, the most common bad outcome. It predicts churn well only in 2026, when usage "
-                   "and NPS data exist. Paying late in the previous 12 months (not in the rules) is by far the "
-                   "strongest signal. Disputes can't be measured: ticket history covers only Jul-Oct 2026.")
+        st.warning("**Where the rules do badly.**\n" + "\n".join(f"- {x}" for x in weak_spots(s)))
         st.write("**By risk band**")
         st.dataframe(s["bands"], width="stretch")
         st.write("**AUC of the risk score by year** (0.5 = coin flip)")

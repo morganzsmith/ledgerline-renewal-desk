@@ -13,7 +13,7 @@ from datetime import date
 
 import pandas as pd
 
-from dossier.finance import invoice_states
+from dossier.finance import invoice_states, late_payments_last_12m
 from dossier.model import (ContractHistory, Dossier, InvoiceLine, TicketHit, UsageSignals)
 from dossier.pricing import check_price
 from dossier.ticket_rules import (competitor_mentions, dispute_reasons, escalation_reasons,
@@ -240,6 +240,8 @@ def build_dossiers(as_of, dr: DataRoom, cfg: dict | None = None,
             escalation=bool(escalations), escalation_tickets=escalations,
             overdue=bool(len(od)), overdue_invoices=lines(od), overdue_amount=float(od.amount.sum()),
             unmatched_payments=lines(um), written_off_last_12m=float(wo.amount.sum()),
+            late_payments_last_12m=late_payments_last_12m(
+                dr.invoices[dr.invoices.customer_id == cid], dr.payments, as_of, cfg["overdue_days"]),
             nps_latest=nps_latest, nps_latest_survey=nps_survey, nps_previous=nps_prev, nps_change=nps_chg,
             renewal_opportunity_id=o.opportunity_id.iloc[-1] if len(o) else None,
             renewal_opportunity_stage=(o.stage.iloc[-1] if live else "unknown (historical)") if len(o) else None,

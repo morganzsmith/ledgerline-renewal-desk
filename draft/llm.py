@@ -174,6 +174,7 @@ OBJECTIONS = {
     "open_escalation": "We have a serious open complaint that needs resolving first.",
 }
 QUESTIONS = {
+    "late_payment_history": "Who should the renewal invoice go to, and is the payment method on file still right?",
     "very_low_seat_use": "Who on the team uses Ledgerline every week, and who hasn't started yet?",
     "low_seat_use": "Which parts of your billing still happen outside Ledgerline?",
     "usage_falling": "What has changed in how your team bills clients over the last few months?",

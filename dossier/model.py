@@ -96,6 +96,7 @@ class Dossier(BaseModel):
     overdue_amount: float = 0.0
     unmatched_payments: list[InvoiceLine] = Field(default_factory=list)
     written_off_last_12m: float = 0.0
+    late_payments_last_12m: int = 0   # invoices paid > overdue_days late (by received date) in the last 12 months
 
     # Voice of customer
     nps_latest: Optional[float] = None

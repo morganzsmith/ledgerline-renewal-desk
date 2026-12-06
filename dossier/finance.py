@@ -135,3 +135,23 @@ def invoice_states(invoices: pd.DataFrame, payments: pd.DataFrame, as_of: pd.Tim
     inv["days_past_due"] = (as_of.normalize() - inv.due_date).dt.days
     inv["overdue"] = (inv.state == "unpaid") & (inv.days_past_due > overdue_days)
     return inv, matches
+
+
+def late_payments_last_12m(invoices: pd.DataFrame, payments: pd.DataFrame, as_of, overdue_days: int,
+                           lookback_days: int = 365) -> int:
+    """Invoices (of ONE customer) due in the lookback window before as_of that were paid more than
+    `overdue_days` late, by the date the money was RECEIVED (not finance's posting date), or that were
+    still unpaid more than `overdue_days` past due at as_of. Point-in-time: only payments received by as_of."""
+    as_of = pd.Timestamp(as_of)
+    inv = invoices[(invoices.due_date <= as_of) & (invoices.due_date > as_of - pd.Timedelta(days=lookback_days))]
+    if inv.empty:
+        return 0
+    rec = (payments[(payments.received_date <= as_of) & payments.invoice_id.notna()]
+           .groupby("invoice_id").received_date.min())
+    n = 0
+    for i in inv.itertuples():
+        r = rec.get(i.invoice_id)
+        late = (r - i.due_date).days > overdue_days if r is not None and pd.notna(r) \
+            else (as_of - i.due_date).days > overdue_days
+        n += bool(late)
+    return n

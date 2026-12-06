@@ -86,3 +86,37 @@ def test_hours_saved_maths(cfg):
     assert h["hours_saved_per_week"] == round(cfg["hours_saved"]["team_hours_per_week_today"] - exp_tool, 1)
     # all-hold queue saves less than all-send
     assert hours_saved({"hold": 1}, cfg)["hours_saved_per_week"] < h["hours_saved_per_week"]
+
+
+def test_late_payment_history_is_point_in_time_and_uses_received_date(dr, cfg):
+    from dossier.finance import late_payments_last_12m
+    od = cfg["overdue_days"]
+    inv = dr.invoices.merge(dr.payments[["invoice_id", "received_date"]], on="invoice_id")
+    x = inv[(inv.received_date - inv.due_date).dt.days > od].iloc[0]
+    cust = dr.invoices[dr.invoices.invoice_id == x.invoice_id]
+    # the day after it fell 7+ days late: counts even though the money hadn't arrived yet
+    day = x.due_date + pd.Timedelta(days=od + 1)
+    assert late_payments_last_12m(cust, dr.payments, day, od) == 1
+    # after the money arrived it still counts (paid late)
+    assert late_payments_last_12m(cust, dr.payments, x.received_date + pd.Timedelta(days=1), od) == 1
+    # before it was due: nothing
+    assert late_payments_last_12m(cust, dr.payments, x.due_date - pd.Timedelta(days=1), od) == 0
+    # more than 12 months later: out of the window
+    assert late_payments_last_12m(cust, dr.payments, x.due_date + pd.Timedelta(days=400), od) == 0
+    ok = inv[((inv.received_date - inv.due_date).dt.days <= od) & ((inv.paid_date - inv.due_date).dt.days > od)].iloc[0]
+    one = dr.invoices[dr.invoices.invoice_id == ok.invoice_id]
+    assert late_payments_last_12m(one, dr.payments, ok.paid_date + pd.Timedelta(days=1), od) == 0
+
+
+def test_late_payment_history_adds_risk_and_note_but_never_changes_action(live, cfg):
+    import copy
+    c0 = copy.deepcopy(cfg)
+    c0["rules"]["points"]["late_payment_history"] = 0
+    flagged = [d for d in live.values() if d.late_payments_last_12m]
+    assert flagged
+    for d in flagged:
+        a, b = assess(d, cfg), assess(d, c0)
+        assert a.next_action == b.next_action
+        assert any(h.code == "late_payment_history" for h in a.hits)
+        assert any("History of late payment" in n for n in a.finance_notes)
+        assert a.risk_score >= b.risk_score

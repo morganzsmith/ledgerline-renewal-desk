@@ -181,3 +181,14 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 
 **Not done, needs a decision:**
 - Adding "paid late in the last 12 months" as a rule. It would very likely fix the late-payment blind spot. But it's tuned on the same history it would be judged on, and the share routed away from "send" would grow, which cuts hours saved. Raised with the project lead rather than added silently.
+
+### Added rule: late_payment_history (agreed with the project lead)
+- **The rule:** `late_payments_last_12m` on the dossier counts invoices due in the 12 months before as-of that were received more than 7 days late, or are still unpaid more than 7 days past due. It's point-in-time, by received date. Rule `late_payment_history` adds risk points plus a finance note ("confirm the billing contact and payment method before the renewal invoice goes out"). It **does not change the next action** (tested), so one-click sends and the hours estimate are unchanged. Today's queue: 39 of 98 flagged; action mix identical (send 54).
+- **Points chosen on 2023-24 renewals only.** Train AUC for any bad outcome: 0 pts 0.505, 5 0.759, 10 0.773, 15 0.787, **20 0.788**, 25+ 0.789 (plateau). Picked 20. The held-out 2025-26 AUC keeps rising with more points (25 → 0.766, 40 → 0.791), but we didn't select on it.
+- **Full re-run:**
+  - Any bad outcome: AUC **0.52 → 0.76**. Held-out 2025 0.76, 2026 0.75.
+  - Late payment: 0.47 → **0.78**.
+  - Cost: churn ranking got worse in 2026 (0.89 → 0.83), because late-payers now crowd the high band. Churn overall 0.61 → 0.60.
+  - High band: 76 renewals, 71% bad (26% churn, 41% late). Low band: 66% clean.
+- **The new rule duplicates part of overdue_invoice.** An invoice overdue at as-of also counts as late history. Accepted: both fire, overdue still drives finance_first.
+- **The Metrics page's "where the rules do badly" box was hard-coded** with the old numbers. It's now generated from the backtest (`weak_spots`). Still weak: seat cuts (AUC 0.52), churn before 2025, disputes unmeasurable. Rules no better than average: nps_passive, low_seat_use, written_off_12m, last_renewal_seat_cut.

@@ -65,6 +65,7 @@ rules:
     dispute: 25
     overdue: 20
     written_off_12m: 10
+    late_payment_history: 20   # paid late in the last 12 months; chosen on 2023-24 renewals only (see LOG.md)
     seat_use_low: 15
     seat_use_very_low: 10
     usage_falling: 10

@@ -180,6 +180,15 @@ def r_written_off(d, c):
                        reason=f"${d.written_off_last_12m:,.0f} written off in the last 12 months")
 
 
+def r_late_payment_history(d, c):
+    """Backtest (Phase 5): the strongest predictor of late payment after renewal. Adds risk and a finance
+    note only; it does NOT change the next action, so the email can still go out on one click."""
+    if d.late_payments_last_12m:
+        return RuleHit(code="late_payment_history", points=c["points"]["late_payment_history"],
+                       reason=f"{d.late_payments_last_12m} invoice(s) paid more than {c['overdue_days']} days "
+                              f"late in the last 12 months")
+
+
 def r_open_tickets(d, c):
     n = d.open_tickets_by_priority.get("urgent", 0) + d.open_tickets_by_priority.get("high", 0)
     if n:
@@ -206,7 +215,7 @@ def r_unmatched(d, c):
 RULES: list[Rule] = [
     r_escalation, r_dispute, r_disputed_overdue, r_overdue, r_call_account, r_custom_price, r_data_issue,
     r_seat_use, r_usage_falling, r_logins_falling, r_nps, r_nps_falling, r_price_rise_unhappy,
-    r_last_seat_cut, r_competitor, r_written_off, r_open_tickets, r_uplift, r_unmatched,
+    r_last_seat_cut, r_competitor, r_written_off, r_late_payment_history, r_open_tickets, r_uplift, r_unmatched,
 ]
 
 
@@ -286,6 +295,9 @@ def assess(d: Dossier, cfg: dict | None = None) -> Assessment:
         variant = "standard"
 
     notes = [h.reason for h in hits if h.code in ("paid_but_unmatched", "overdue_invoice")]
+    if any(h.code == "late_payment_history" for h in hits):
+        notes.append("History of late payment: confirm the billing contact and payment method before the "
+                     "renewal invoice goes out")
     if action == Action.finance_first and d.dispute:  # finance must know before contacting them
         notes.append("Warning: customer raised a billing dispute recently. Tell the AM before contacting "
                      "(collections policy)")

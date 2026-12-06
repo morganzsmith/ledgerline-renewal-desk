@@ -31,7 +31,7 @@ def summarise(df: pd.DataFrame) -> dict:
     for y, g in c.groupby("year"):
         auc_rows.append({"period": str(y), **{o: auc(g.risk_score, g[o]) for o in ["bad"] + OUTCOMES[:3]}})
     sigs = []
-    for s in [x for x in c.columns if x.startswith("sig_")] + ["cand_paid_late_last_12m"]:
+    for s in [x for x in c.columns if x.startswith("sig_")]:
         on, off = c[c[s] == True], c[c[s] != True]  # noqa: E712
         sigs.append({"signal": s.removeprefix("sig_"), "in_rules": s.startswith("sig_"), "renewals_flagged": len(on),
                      "bad_if_flagged": round(on.bad.mean(), 3) if len(on) >= 10 else None,
@@ -51,6 +51,28 @@ def summarise(df: pd.DataFrame) -> dict:
                    "renewed": len(moved),
                    "renewed_at_2025_list": int(moved.next_price.isin([47, 68, 88]).sum())},
     }
+
+
+def weak_spots(s: dict) -> list[str]:
+    """Plain-language list of where the rules perform badly, computed from the summary (not hard-coded)."""
+    out = []
+    a = s["auc"].set_index("period")
+    for o, label in [("seat_cut", "seat cuts"), ("churn", "churn"), ("late_bad", "late payment")]:
+        v = a.loc["all", o]
+        if v is not None and v < 0.65:
+            out.append(f"The risk score barely predicts {label} (AUC {v}; 0.5 is a coin flip).")
+    early = [y for y in a.index if y != "all" and a.loc[y, "churn"] is not None and a.loc[y, "churn"] < 0.6]
+    if early:
+        out.append(f"Churn prediction is near coin-flip in {', '.join(early)}: no usage or NPS data existed then.")
+    sig = s["signals"]
+    not_risk = {"uplift_to_2025_list", "data_issue", "paid_but_unmatched"}  # informational, not risk signals
+    weak = sig[sig.in_rules & ~sig.signal.isin(not_risk) & sig.bad_if_flagged.notna()
+               & (sig.bad_if_flagged <= sig.bad_if_not)]
+    if len(weak):
+        out.append("Rules that flag renewals no worse than average: " + ", ".join(weak.signal) + ".")
+    out.append(f"Disputes can't be measured: only {s['dispute_observable']} renewals have ticket history around "
+               f"the renewal date ({s['disputes']} disputes).")
+    return out
 
 
 def hours_saved(action_counts: dict[str, int], cfg: dict) -> dict:
@@ -103,7 +125,8 @@ def report_markdown(df: pd.DataFrame, cfg: dict) -> str:
         "AUC of the risk score (0.5 = coin flip, 1.0 = perfect):", "",
         md_table(s["auc"]), "",
         "## Signals", "", md_table(s["signals"]), "",
-        "`paid_late_last_12m` is **not** in the rules: it is a candidate measured here only.", "",
+        "`late_payment_history` was added after the first backtest; its points were chosen on 2023-24 "
+        "renewals only (see LOG.md).", "",
         "## 2024-price uplift", "",
         f"{s['uplift']['renewals']} renewals were on 2024 prices at renewal; the uplift rule would have caught "
         f"${s['uplift']['arr']:,.0f} of ARR. Of the {s['uplift']['renewed']} that renewed, "

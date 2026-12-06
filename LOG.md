@@ -103,3 +103,8 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **No credentials on this machine** (no ANTHROPIC_API_KEY, no `ant` CLI). The live path is tested only with a fake client. **The placeholders-vs-exact-numbers comparison has not been run.** The script is ready: `ant auth login` (or set ANTHROPIC_API_KEY), then `LEDGERLINE_AI_MODE=live .venv/bin/python experiments/compare_exact_numbers.py`.
 - **The price_uplift template is never used on today's queue** (no 2024-priced accounts). It is tested on the 2024-11-01 historical run, where every uplift draft passes the guardrail.
 - **Discount wording is caught by a regex list.** A model could phrase a concession in a way the list doesn't cover ("we'll take care of the difference"). The number check is the stronger backstop: any changed price or total is blocked whatever the wording.
+
+### Decision: placeholders-vs-exact-numbers comparison not run (agreed with the project lead)
+- **Not run.** It isn't a deliverable, and no credentials exist on this machine. Placeholders-only stays the design: Legal blocks exact numbers on real records anyway, and the guardrail is simpler with placeholders.
+- **Script ready** (`experiments/compare_exact_numbers.py`, fictional data only).
+- **A bigger open gap: the live model path has never made a real API call** (fake client only). If credentials appear, first run a 2-call live check, which confirms the SDK accepts the server-side fallback and structured-output settings. Run the comparison after that, time permitting. Live mode now reads `ANTHROPIC_API_KEY` from `.env` (gitignored).

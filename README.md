@@ -72,6 +72,28 @@ Live model calls (fictional data room only, see `DATA_FLOW.md`): run `ant auth l
 `ANTHROPIC_API_KEY=...` in `.env`, then `streamlit run app.py -- --live`. Real customer records stay
 blocked until Legal records an approval in `config.yaml`.
 
+## Deploy (Streamlit Community Cloud)
+
+The app runs on Community Cloud as it is. No command-line arguments are needed: it's in mock mode by default.
+1. **New app** → choose this repository, branch `main`, main file path **`app.py`**.
+2. **Advanced settings → Python version: 3.12.** The pins in `requirements.txt` were resolved for Linux on
+   Python 3.12, with every package available pre-built.
+3. **Advanced settings → Secrets:** the only one needed is
+   ```toml
+   LEDGERLINE_HOSTED = "1"
+   ```
+   It turns on hosted mode: private state per visitor, the demo-accounts panel, mock forced. No API key is
+   needed or used. (`LEDGERLINE_HOSTED=1` as an environment variable does the same elsewhere.)
+   `.streamlit/secrets.toml` is gitignored.
+4. **Keep it awake.** Free apps sleep after a period without visitors.
+   `.github/workflows/keep-alive.yml` opens the app every 6 hours with Playwright, clicks *"Yes, get this
+   app back up!"* if it's asleep, and fails if the sign-in page with the demo accounts doesn't appear
+   (a dead link, or a missing `LEDGERLINE_HOSTED`). Set the repository variable `LIVE_URL` to the app's
+   URL under Settings → Secrets and variables → Actions → Variables, then run it once from the Actions tab.
+
+Dependencies: `requirements.in` lists the top-level versions. `requirements.txt` is generated from it with
+exact pins for every package (`uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt`).
+
 ## Sign in (demo accounts)
 
 The app opens on a sign-in page. The accounts are **fictional** Ledgerline employees from the data room;

@@ -1,0 +1,52 @@
+# Keep the public Streamlit Community Cloud demo awake, and make a dead link visible.
+# Every 6 hours (and on demand), open LIVE_URL in a real browser; if the app is asleep, click
+# "Yes, get this app back up!" and wait for the sign-in page. The run fails if it never renders.
+#
+# Setup: Settings → Secrets and variables → Actions → Variables → New repository variable
+#   LIVE_URL = https://<your-app>.streamlit.app
+# Note: GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable it
+# from the Actions tab if that happens.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"     # every 6 hours, at minute 17
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LIVE_URL: ${{ vars.LIVE_URL }}
+    steps:
+      - name: Check LIVE_URL is set
+        run: |
+          if [ -z "$LIVE_URL" ]; then
+            echo "::error::Repository variable LIVE_URL is not set (Settings → Secrets and variables → Actions → Variables)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --quiet playwright==1.65.3
+          python -m playwright install --with-deps chromium
+      - name: Open the app; wake it if asleep; wait for the sign-in page
+        run: python .github/scripts/keep_alive.py
+      - name: Upload screenshot on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keep-alive-failure
+          path: keep-alive-failure.png
+          if-no-files-found: ignore

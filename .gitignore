@@ -9,3 +9,6 @@ out/*
 !out/backtest.csv
 !out/backtest_report.md
 experiments/out/
+
+# Streamlit secrets (the hosted demo needs only LEDGERLINE_HOSTED = "1"; never commit secrets)
+.streamlit/secrets.toml

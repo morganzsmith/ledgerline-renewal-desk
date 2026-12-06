@@ -534,3 +534,25 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   passed. Nothing was written into the clone.
   - **My tour script was wrong twice:** it matched buttons by exact text, but icons add text; and it
     clicked a button inside a collapsed section, which a real user opens first. The app was fine.
+
+## 2026-12-06 — Public-repo clean-up (SHIP step 5)
+- **Searched all 130 tracked files and all 41 commits** for the user's email, local username, local paths,
+  API keys, `.env` and secrets files. Findings:
+  - **No email address** in any file, in any version.
+  - **No API key** anywhere. The only `sk-ant` strings are `sk-ant-admin`, a 12-character
+    documentation prefix, and a search command quoted in `AUDIT.md`.
+  - **No `.env` or `secrets.toml`** has ever been committed.
+  - **The local username and scratch paths** were only in the previously committed transcript, which
+    redacted the email but not the username. They are still in that older version in git history.
+  - **Commit metadata:** all 41 commits carry the user's git identity (name and a gmail address) as
+    author and committer. History was not rewritten; that's the user's decision.
+- **Transcript refreshed.** There's one session file for the whole project, plus one stored tool output.
+  Copied with the email (12 times, plus 48 for its username part) → `[user email]` and the local
+  username (7,332 times, mostly in paths) → `[user]`. All 6,806 lines are still valid JSON, and none of
+  those values remain.
+- **Prompts moved to `working/prompts/`**: KICKOFF, LEARNING, AUDIT and SHIP. `working/README.md` lists
+  each file and what it was used for. `LEARNING_PROMPT.md` was never carried out (no learning loop was
+  built). It had been committed by accident with unrelated work (`3a05a3f`).
+- **README links:** every relative link and named file is in git except `SETUP.md`, which is linked
+  but not committed. Also expected: `.streamlit/secrets.toml` (gitignored on purpose) and the
+  `LIVE_URL` placeholder.

@@ -1,0 +1,185 @@
+T880008 normal solved | confused | A voided invoice is still showing in the client portal marked as void and the client got confused and nearly paid it. Can it be hidden from their view?
+T880010 high solved | Something I noticed | Hi team,  Looking for an explanation of the charge on our statement dated the 15th. It doesn't match our plan price and it appears alongside the usual payment.  Anika
+T880019 low solved | DISPUTING CHARGES WITH MY BANK | You billed us twice for the annual plan and nobody has answered in 9 days. I've opened a chargeback on both payments. Fix it or don't, im past caring at this point.  Chlo
+T880020 high solved | A few questions | Morning,  need the prorated invoice resent, the original went to someone who no longer works here
+T880029 normal solved | Question re: our subscription | Retainers: should VAT be charged when the retainer is invoiced or when it's drawn down against? Not clear how Ledgerline handles it.
+T880032 normal solved | help needed!! | Client wants the invoice addressed to their parent company instead. It's already been sent but not paid. Do I change it on the existing one or start fresh?  Signe
+T880035 low solved | Notice of termination - annual agreement | Morning,  Per clause 12 of our subscription terms, this letter serves as written notice that we are terminating our Ledgerline agreement effective at the end of the curre
+T880038 high solved | Not sure who to ask | refund the duplicate pls. same amount, same day, both on the company card  Clara
+T880046 normal solved | ESCALATION: payments not reconciling | Resolved. Payouts matching deposits again.  Tessa
+T880047 low solved | Quick favour | Hi there - Sales tax applies in some states we work in and not others. Does Ledgerline pick the rate from the client's address or am I supposed to set it per invoice?  Jo
+T880048 normal solved | Urgent: time sensitive | Hi there - Could you add our new subsidiary as an entity? It's a fully owned subsidiary in the Netherlands and will use EUR. Paperwork confirming the registration is atta
+T880049 high solved | Query regarding our setup | I'm confused about which date counts as the change date. I made the switch late in the evening our time, which would already have been the next day in UTC. Did that shift
+T880073 normal solved | Assistance required | Hi,  Reminders per client, possible? Some of our larger accounts find them pushy, while others genuinely need them.  Ian
+T880077 high solved | Is this possible? | The tax line on our invoices just says Tax. Could it say VAT (20%) instead? Clients' accounts teams keep asking.  Rhys
+T880078 low solved | Not working? | If I void an invoice, is that number gone for good or does it get reused?  Oscar
+T880084 normal solved | Re: | Hi team,  credit note question. client overpaid by 180, want to leave it sitting as credit for next month rather than refund. how
+T880086 low solved | ticket | Hi team,  Is it possible to make two-factor mandatory for everyone on our account instead of leaving it optional per person?
+T880088 low solved | Small housekeeping item | Hi,  Not urgent at all - just wanted to mention that we won't be needing the milestone billing module or the main subscription once our contract ends in September. Could 
+T880094 normal solved | ASAP please | Hi,  hello? just trying to understand why the VAT on this invoice is a penny off from what I worked out by hand. is it rounding per line vs on the total?
+T880095 high solved | Before we renew | Hi there - Hi again, still waiting on an answer about the partial charge from last month. Need the daily calculation please, the earlier reply just linked the help articl
+T880108 urgent solved | Quick favour | Morning,  Can our billing date be moved to the 1st so future seat changes line up with our accounting month? Happy to pay a one-off prorated amount to make the switch if 
+T880110 normal solved | Quick one | Why are we being charged for seats for users who haven't accepted their invitations yet? The proration started the day I sent the invites, not when they actually logged i
+T880117 normal solved | Feedback | Hello,  We added seats, then realised we'd overcounted and removed them about an hour later. Now there's a small charge plus a small credit that don't quite cancel out. C
+T880120 normal solved | confused | A colleague in finance noticed the retainer invoice for our Zurich client shows a different grand total on the dashboard than on the invoice itself. It's literally one ra
+T880126 normal solved | ??? | Hello,  double charge on our account, need the extra one reversed today. it's tipped our operating account into overdraft  Nico
+T880132 normal solved | (no subject) | Sent an invoice yesterday to the wrong contact with the wrong amount on it. Do I void it and raise a new one, or just correct it? I don't want to mess up the sequence.
+T880142 normal solved | who handles disputes? | Sorry if this is the wrong place to ask. Our finance director wants the correct legal entity name and registered address for Ledgerline, as she intends to send something 
+T880144 low solved | Assistance required | Hi team,  A client asked for a statement of account and the running balance doesn't line up with the individual invoices they're holding, out by tiny amounts here and the
+T880147 normal solved | FYI | How long does a refund take to show on a card statement? You confirmed it was processed on Monday and our finance director is asking where it is.
+T880148 normal solved | Change request | A partner at our firm paid our Ledgerline subscription on his personal card by mistake, and our ops team paid it from the business account as well. We'd like the personal
+T880149 normal solved | ??? | Hi there - Client's procurement portal rejected our invoice because the amount didn't match the PO to the penny. PO was for 12,500.00 GBP and Ledgerline generated 12,500.
+T880156 normal solved | Following up | Could you explain why the prorated seat charge uses the current list price? We're on legacy pricing for our existing seats and assumed new ones would match.
+T880157 low solved | hi | Hi there - VAT return prep: on a euro invoice, net plus VAT doesn't equal the gross figure printed. 0.01 difference. Our accountant needs this sorted before we file.
+T880162 high solved | Something's not right | Milestone 3 of 5 for an architecture project billed in euros. The sum of the milestones on the project page no longer equals the contract value; it comes up short by a si
+T880164 low solved | need advice | Hi there - Moved from monthly to annual mid-cycle. Did we lose the unused part of the month or was it credited against the annual price? The annual invoice total seems hi
+T880174 normal solved | Couple of things | Our agency has two billing contacts and one approved an upgrade while the other approved a seat increase, a few days apart. The combined partial charges came to more than
+T880175 high solved | Clarification needed | Hi team,  Retainer for a client in Ireland was supposed to be drawn down to zero with the final invoice. Instead the balance now sits at minus one cent. Can't close the e
+T880180 high pending | need advice | Hi team,  We would like to raise a data integrity concern. During internal review we identified invoices where the aggregate of the itemised charges and the presented inv
+T880187 normal solved | Not working? | Hi team,  Reconciling the bank feed this morning: payment from a Dutch client is exactly what their invoice PDF said, yet Ledgerline still shows €0,01 open against it. I 
+T880190 normal solved | ASAP please | Hi there - added 3 seats yesterday and got an invoice right away. thought new seats just got added to the next bill? please explain
+T880191 high solved | Is this possible? | Hi,  AUD invoice. lines ≠ total. off by .01  Tomas
+T880195 normal solved | (no subject) | Sorry if this is a silly question, I'm new to the billing side. I was checking an invoice to a client in New York line by line on a calculator and I keep getting a figure
+T880197 normal solved | help me understand | Morning,  How are discounts handled in proration? We have a 15% partner discount and I can't tell whether the prorated upgrade amount had it applied.  Samuel
+T880203 high solved | need some help pls | Hi team,  One of our clients paid invoice 2214 by card through the portal, and then their accounts payable team also sent a bank transfer for the same amount. What's the 
+T880225 high solved | Issue | Morning,  Client says they received the same invoice twice this morning, once to their finance mailbox and once to their old managing director, who they say is "very conf
+T880226 normal solved | Enquiry | Hi team,  Apologies if this is a silly one. I clicked pay, the page hung, so I clicked again. Now my bank shows two pending amounts from Ledgerline. Is that a genuine sec
+T880230 normal solved | ticket | Morning,  Partners want the project code built into invoice numbers, something like ARC-2024-xxx. Where would I set that up?  Harriet
+T880238 normal solved | A few questions | Hi there - Third time asking this. We need GST shown as its own line, not baked into the hourly rate. Clients are telling us they can't reclaim it the way it's currently 
+T880257 high solved | sorry, another one | We need a second billing contact added alongside the primary one, so that renewal notices and payment receipts go to both of them. Don't want to replace anyone, just add.
+T880263 normal solved | Hoping you can help | Hello,  Need a VAT-compliant invoice for the mid-month plan change. The receipt we received only shows the total, not the net and tax split.
+T880272 normal solved | need advice | Hi there - Our law firm requires a purchase order number on every invoice, including prorated ones. The partial charge went through without one and accounts payable flagg
+T880303 normal solved | query | Hello,  Our accountant insists on sequential numbering with no gaps for compliance. Is that still the case if we void things?
+T880309 low solved | Couple of things | Bit confused. Ledgerline says the client's payment was declined, but the client's bank says it was approved and is showing as pending. Which one is right, and should I as
+T880324 high solved | Help | Billing a client abroad and their finance team asked if the tax amount can be shown in their currency as well as ours. Is that doable?  Oscar
+T880334 normal solved | Problem | Hi there - When does a downgrade take effect, immediately or at the end of the term? We downgraded expecting immediate savings but the next invoice is the same as before.
+T880346 normal solved | Re: Re: Re: Fwd: | Our trust accounting reviewer asked why a client was invoiced for the same service period on two consecutive days. I don't have an answer for her yet.  Signe
+T880349 normal solved | Couple of things | Hi there - So we got charged for 14 users. We have 9. And then we got charged again for 14. Please sort this out and send me a breakdown of what you're refunding.
+T880368 high solved | help me understand | Quick one: does a credit note get its own number series or share the invoice one?
+T880373 high solved | A few questions | Hi,  Why is there a charge for $41.17 dated the 12th? Our subscription renews on the 1st and we already paid for this month.
+T880375 normal solved | ticket | Hi,  Is there a way to preview the prorated amount before confirming a plan change? I'd have held off if I'd known it would be charged immediately.
+T880386 normal solved | Is this possible? | Our client's corporate card was declined three times on the same invoice and now their bank has blocked further attempts. Is there anything on your side that triggered th
+T880389 normal pending | sorry, another one | Morning,  Two separate partial charges this month, one on the 5th and one on the 19th. I think they relate to two different seat additions but the invoices don't say whic
+T880395 urgent solved | ??? | Refund request, duplicate charge on the 2nd.
+T880399 normal solved | Re: Fw: Re: | Morning,  We only registered for VAT last month. What happens with invoices issued before the registration date, can VAT be added to those after the fact?  Mateo
+T880400 normal solved | Re: | Hello,  Is there a reason my card keeps getting declined only on your platform? It works everywhere else.  Theo
+T880404 normal solved | Still waiting on a reply | Hi,  Proration charge failed because the card on file expired. I've updated it. Will it retry on its own, or do I need to pay the partial invoice manually somewhere?  Hug
+T880409 low pending | confused | Hi,  why did my payment fail when the card has funds  Ethan
+T880410 normal solved | cancel | Hi,  we're done. cancel the account and do not renew us in march. three months of the accounting sync dropping payments is enough
+T880413 normal solved | Question re: our subscription | Hi,  Upgraded on the 28th, two days before renewal, and still paid a prorated fee. For two days? Honestly feels like nickel-and-diming. I'd like it credited please.
+T880414 normal solved | need advice | Hello,  Our managing partner has agreed to write off an entire disputed invoice. Full credit note, void, or mark it as bad debt? We want the cleanest audit trail possible
+T880418 high solved | Before we renew | Morning,  sorry to bother you again about this. you said last week the duplicate refund was approved but i still don't see it and my manager keeps asking. is there a refe
+T880419 high solved | Something I noticed | Hi,  The client portal says the payment didn't go through, but my client's bank says the money left their account. Who has it? I need to tell them something today.
+T880443 low solved | Change request | Hi,  Sorry if this is obvious. A client paid a 5,000 retainer but we only did 3,200 of work this quarter. They want the balance back rather than rolled over. Is that a cr
+T880455 urgent solved | Something's not right | Annual plan, seats added in month 11. The charge covers only the last month, which is fine, but then the renewal quote prices those seats for a full year at a higher rate
+T880457 normal solved | need some help pls | Hi there - We're on annual billing. If we add seats in month 7, are we charged for the remaining 5 months now, or does it roll into the renewal? The invoice we got sugges
+T880465 low solved | Couple of things | Is there a fee for refunding a client's duplicate payment, or does it come back in full? The amount is fairly large and I'd like to know before I process anything.
+T880475 normal solved | Admin question | Hello,  we bill some clients in the EU and some domestic. how do I get reverse charge wording onto the EU ones? our accountant says it has to be printed on the invoice  B
+T880483 normal solved | Support | If SSO is turned on, how do people log in to the mobile app? Same way as the browser, or is it different?
+T880492 normal solved | Re: Re: | Paused our account for six weeks during a slow period and the reactivation bill has a partial charge I didn't expect. How is the restart period calculated?
+T880496 high solved | Is this possible? | Morning,  is it possible to void an invoice thats partly paid
+T880501 normal solved | Request | One client billed monthly in arrears now wants all of last year's invoices reissued with their new tax ID. Any bulk option or is it one by one?
+T880502 urgent solved | Still waiting on a reply | how many admins can we have  Jonas
+T880504 normal solved | sorry, another one | Our legal name changed after incorporating. Previously we were a sole trader operating under a business name; now we're a limited company. Tax ID on the account will need
+T880510 normal solved | Question about our account | Hi team,  quick one, if a payment fails does Ledgerline retry automatically or do I need to send the invoice again
+T880513 high solved | Can someone call me? | Hello,  Need to apply a partial credit to a milestone invoice that's already been paid. Client disputed one deliverable and we've agreed to knock it off. What's the clean
+T880514 normal solved | Termination of services | The board of our architecture practice has approved discontinuing Ledgerline with effect from 30 June. No further direct debits should be taken after that date. Kindly ac
+T880516 normal solved | Hello? | Morning,  An invoice in our account says Paid, but the money never arrived and the client confirms they haven't paid it yet. Can you explain how it ended up marked paid, 
+T880519 normal solved | Auto-renewed at 35% more without warning | Hi team,  We were renewed at a much higher price and the reminder email you claim to have sent never arrived. I have filed a complaint with our state consumer affairs off
+T880520 normal solved | Following up | declined again!! third month running. what is going on with the billing  Elena
+T880525 normal solved | ASAP please | Hi,  We moved from monthly to annual billing mid-cycle and now there are two charges, one monthly and one annual, in the same week. Is the monthly one supposed to be pror
+T880534 normal solved | A few questions | Hi team,  How do I explain to a client why their total changed after we amended the line items? They're saying it isn't what they approved in the portal and I'm not sure 
+T880536 normal solved | Re: Re: Re: Fwd: | Morning,  Got a request for a credit note against an invoice from before we switched to Ledgerline. Any way to do that when the original isn't in the system?
+T880557 normal solved | FYI | Morning,  The prorated amount doesn't match what your help article example implies. Using its method I get $64, the invoice says $71. Is tax included in one and not the o
+T880561 normal solved | Feedback | Hi,  I swapped one user for another (removed a departing associate, added her replacement the same afternoon) and we were charged for an extra seat anyway. Net seat count
+T880566 urgent solved | ASAP please | Morning,  The failed payment notice says 'do not honour'. What does that mean and is it something we fix or our bank fixes?
+T880573 normal solved | Assistance required | Moved the due date on an invoice that's already gone out. Does the client get told automatically or should I resend it?
+T880579 normal solved | Following up | Morning,  We received a notice that one of our invoice emails was marked as spam by the recipient. Looked into it and it's a woman who hasn't dealt with us for nearly a y
+T880582 normal solved | Late fee should not be there | The card charge failed last month because of an outage on your payment side, not ours. Your support agent told us at the time the late fee would be waived. It's on INV-25
+T880584 normal solved | Query regarding our setup | need to change our invoice number format mid year. auditors are fine with it but will the old invoices get renumbered?? really hope not
+T880588 normal solved | Important - please read | Hi,  The partial charge was $212.50 and our approver signed off on $200 based on your pricing page. What accounts for the extra?
+T880591 high solved | Enquiry | Our nonprofit discount was applied to the regular subscription but I don't think it was applied to the prorated upgrade amount. Could you double-check and credit the diff
+T880592 high solved | ??? | Hi team,  What happens to a card payment that's already been collected if I void the invoice it was against?  Jonas
+T880604 high solved | Admin question | the invoice says paid but there's no payment attached to it when i click in. how do I find out where the payment came from??
+T880608 normal solved | Something I noticed | Hi,  client paid on time and still got a 'final notice'. now they're disputing the whole invoice. help  Nadia
+T880612 low solved | need some help pls | What's the actual difference between voiding and deleting a sent invoice?
+T880619 normal solved | need some help pls | Can I restart invoice numbering at 1 for the new financial year, or will that clash with last year's invoices?  Caleb
+T880624 normal solved | sorry, another one | Hi there - A colleague upgraded our plan without telling anyone and now there's an unexpected charge on the company card. I'm not disputing it exactly, I just need to und
+T880625 low solved | Question about our account | Mismatch between the invoice header and the dashboard. Which one is right?  Theo
+T880627 normal solved | Quick one | Bulk send keeps timing out. I selected 140 invoices and got 'request failed' after about a minute. No idea which ones went out and which didn't.  Signe
+T880638 normal solved | Couple of things | Hi,  Payment status on a milestone invoice reads Paid, but the amount received is about 300 less than billed. I'm guessing it's card processing fees being netted off? If 
+T880645 normal solved | Ledgerline question | Third time this month a customer has replied to your automated chaser saying they aren't late. They're right. It makes us look disorganised. Please fix.  Daniel
+T880647 normal solved | Urgent: time sensitive | Morning,  Hoping you can help. Our client paid by bank transfer AND the card on file was auto-charged for the same invoice because autopay was still on. We need to refund
+T880648 normal solved | Still being charged for time tracking | We cancelled the time tracking module at the end of last quarter. The cancellation confirmation is literally sitting in our admin settings. Yet here it is again on INV-25
+T880658 normal solved | help needed!! | I removed two users who left the firm on the 9th, but the invoice still bills us for the full seat count for the month. Do removals not get prorated the same way addition
+T880661 normal solved | query | Hello,  Account manager forwarded me a screenshot from a client's portal and the payment deadline there doesn't match our dashboard. Thought maybe the client was overseas
+T880667 normal solved | Migration fee | Data migration fee on INV-25711 was waived in writing. Remove it and resend.
+T880675 high solved | Is this possible? | Hi there - We merged two practice accounts into one at the start of the month. The surviving account was charged a partial amount for the added seats, but the closed acco
+T880684 normal solved | A few questions | We're moving from cash to accrual accounting next quarter. Does that change how tax on invoices and credit notes flows through to our accounting integration, or is that a
+T880685 normal solved | Moving off Ledgerline - 40 seats | Morning,  Our firm has signed with another vendor and we'll be winding down usage over the next six weeks. Treat this as formal notice for all 40 seats. Before access end
+T880691 normal solved | For the attention of support | Will the original invoice number appear on the credit note so the client can match the two up?
+T880695 high solved | Issue | Client says they paid via the portal, they have a confirmation screen, but the invoice is still open on our end. Do payments take time to update or did theirs not complet
+T880701 normal solved | Formal complaint - client data visible t | Hello,  Yesterday one of our clients logged into the portal and could see another client's invoices, including names and matter descriptions. As a law firm we have strict
+T880708 normal solved | Following up | Hi there - Our bank flagged your charge as suspicious and declined it, which was fair enough. We've now cleared it with them. Can you run the payment again rather than wa
+T880712 high solved | Something's not right | Hi team,  I'm the managing partner, not the person who normally handles billing, so bear with me. We changed plans on the 10th and I'd like a plain-English explanation of
+T880715 normal solved | For the attention of support | Morning,  A client accidentally paid an invoice that belongs to a different client of ours, same amount, similar reference. The wrong invoice now shows as Paid. What's th
+T880717 low solved | FYI | Is there a way to raise a credit note that just reduces what they owe, without any money actually going back to them?  Rhys
+T880721 low solved | Quick question | Hello,  Trial converted to paid on the 17th and we were charged a partial month. Then the full month came out on the 1st. Is that how it normally works? Just want to make
+T880724 normal solved | Urgent: time sensitive | We switched cards last week after our bank reissued them. The new card is saved in the billing settings but the payment for our seat upgrade still failed. Does the system
+T880726 normal solved | hi | Hi team,  i went UP a plan then back DOWN a plan in the same week because the features weren't what we needed. net effect should be close to zero right? but we're out abo
+T880728 low solved | (no subject) | VAT rate changed for one of our service lines this month. Do invoices that already went out need reissuing?  Ethan
+T880738 low solved | Sales tax using old address | Morning,  We moved offices in January and updated the billing address in the portal the same week. The sales tax on INV-25757 is still calculated for our old location, wh
+T880739 normal pending | Implementation fee was meant to be waive | Hi team,  Hi again, so on our call back in March your sales rep was really clear that the implementation fee would be waived since we were signing for two years. I even h
+T880740 normal solved | A few questions | Hi there - Please advise whether credit notes raised in Ledgerline sync to our accounting package as negative invoices or as separate credit documents. Our auditors have 
+T880771 high solved | Duplicate collections from our clients | Hi,  Payment collection ran twice on Friday night and took duplicate amounts from roughly 30 of our clients' cards. Two have already rung to say they're reversing them th
+T880773 normal solved | Enquiry | Please refund the partial charge from the 22nd. That upgrade was made by mistake while I was exploring the plan comparison screen, and we reverted within ten minutes. We 
+T880776 low solved | Following up | Hello,  Attached a signed statement of work to the invoice email, client says there was no attachment. Checked the sent log and it shows the file name but the email itsel
+T880778 low solved | (no subject) | We're a 6-person consultancy and money is tight this quarter. The upgrade charge was more than expected. Could it be split, or deferred to our regular renewal date instea
+T880787 normal solved | Quick one | We were refunded for a duplicate charge, but the refund went to an old card that's now cancelled. Will the money bounce back to you, and if so, how do we get it?
+T880791 normal solved | Support | Hi team,  We added seats, then realised we'd overcounted and removed them about an hour later. Now there's a small charge plus a small credit that don't quite cancel out.
+T880800 normal solved | ??? | Hello,  Our accountant insists on sequential numbering with no gaps for compliance. Is that still the case if we void things?
+T880803 low solved | Following up on invoice error | Hello,  Thanks for the reply last week. Unfortunately the late fees your system added to our clients' invoices were never in our engagement terms, and one client has now 
+T880808 high solved | Account closure after merger | Hello,  We've merged with another practice and are consolidating onto their billing system. Please close our account at month end and refund the unused part of the annual
+T880809 normal solved | Hello? | Sorry if this is a silly question. I see two charges on the same day: one full monthly amount and one smaller one labeled 'adjustment'. Did we get billed twice or is the 
+T880814 low solved | Still waiting on a reply | The credit from our downgrade shows as an account balance instead of a refund to our card. We're closing that cost centre at quarter end, so a balance sitting on the acco
+T880816 high solved | Second office discount missing | Hi,  Your account manager offered us 50% off for three months if we moved our second office onto Ledgerline. We did that in good faith. There's no sign of it on INV-25765
+T880818 normal pending | Letter before action | We write regarding losses arising from incorrect tax calculations on invoices issued through your platform between January and April. Unless we receive a substantive resp
+T880827 normal solved | hi | declined again!! third month running. what is going on with the billing
+T880830 normal solved | Before we renew | Morning,  One of our retainer invoices shows Partially Paid even though the client sent the full amount. I think part of it was applied to a different invoice. Can someon
+T880840 normal solved | A few questions | What's the actual difference between voiding and deleting a sent invoice?  Grace
+T880849 normal solved | charged pro after we downgraded | Hi team,  we downgraded to standard on the 3rd. INV-25764 is for the full month at pro. not sure how that happened but we wont be paying the difference, or anything reall
+T880856 normal solved | VAT added incorrectly | We're VAT registered and gave you our number at signup, so this should be reverse charge. INV-25750 adds 20% VAT on top. Our AP team won't pay an invoice with incorrect t
+T880861 low solved | ASAP please | Hi team,  We're moving from cash to accrual accounting next quarter. Does that change how tax on invoices and credit notes flows through to our accounting integration, or
+T880865 normal solved | Not sure who to ask | One client billed monthly in arrears now wants all of last year's invoices reissued with their new tax ID. Any bulk option or is it one by one?
+T880872 normal solved | Question about our account | Morning,  Disbursements like court filing fees: do they attract VAT? And can Ledgerline treat them differently from our professional fees on the same invoice?
+T880875 high solved | Before we renew | Hello,  Sorry if this is me doing something wrong. I replaced the billing person on a client last week (old one left their firm) and the reminder today went to both of th
+T880877 high solved | Important - please read | We moved from the Starter plan to Professional about halfway through March. I expected roughly half the price difference, but the partial charge looks closer to 60%. Can 
+T880886 normal solved | Users double counted after workspace mer | Hi there - Following the merge of our two workspaces last month, it looks like everyone who had access to both is now being billed twice. INV-25787 shows 62 seats against
+T880893 normal solved | Still waiting on a reply | Hi,  Our agency has two billing contacts and one approved an upgrade while the other approved a seat increase, a few days apart. The combined partial charges came to more
+T880903 high solved | ??? | The charge is for $0.83. Truly just curious what that is.
+T880908 high pending | Admin question | Hi there - Is there a way to raise a credit note that just reduces what they owe, without any money actually going back to them?  Ian
+T880913 high solved | project list sort resets | the project list keeps going back to sort by date created whenever i log back in. id like it to remember alphabetical
+T880915 normal solved | Urgent: time sensitive | Sent an invoice yesterday to the wrong contact with the wrong amount on it. Do I void it and raise a new one, or just correct it? I don't want to mess up the sequence.
+T880916 low solved | hi | Hi,  the invoice says paid but there's no payment attached to it when i click in. how do I find out where the payment came from??  Samuel
+T880921 normal solved | Question re: our subscription | Hi,  If I void an invoice, is that number gone for good or does it get reused?
+T880927 low solved | Quick question | Hi there - Could you explain why the prorated seat charge uses the current list price? We're on legacy pricing for our existing seats and assumed new ones would match.
+T880929 normal solved | need advice | Hello,  Apologies if this is a silly one. I clicked pay, the page hung, so I clicked again. Now my bank shows two pending amounts from Ledgerline. Is that a genuine secon
+T880930 high solved | (no subject) | Our invoice numbers went from 0412 straight to 0415 and as far as I know nothing was deleted. Do drafts reserve a number when they're created? Just want to understand it 
+T880935 low solved | Support | Hello,  Downgraded last week to save money. Where's my credit?
+T880946 normal solved | ??? | Hello,  We were refunded for a duplicate charge, but the refund went to an old card that's now cancelled. Will the money bounce back to you, and if so, how do we get it?
+T880947 low solved | need some help pls | Hi there - Looking for an explanation of the charge on our statement dated the 15th. It doesn't match our plan price and it appears alongside the usual payment.
+T880955 normal solved | Important - please read | Need a VAT-compliant invoice for the mid-month plan change. The receipt we received only shows the total, not the net and tax split.  Pablo
+T880961 normal solved | Query regarding our setup | VAT rate changed for one of our service lines this month. Do invoices that already went out need reissuing?  Joel
+T880965 normal solved | Something I noticed | Hi there - Payment status on a milestone invoice reads Paid, but the amount received is about 300 less than billed. I'm guessing it's card processing fees being netted of
+T880966 normal solved | Quick favour | I removed two users who left the firm on the 9th, but the invoice still bills us for the full seat count for the month. Do removals not get prorated the same way addition
+T880967 normal solved | query | Hi team,  I don't understand why a refund was issued on an invoice our client legitimately paid. We didn't request it. Can you tell us who initiated it and how we recover
+T880968 normal solved | Not sure who to ask | Hello,  Email subject lines are referencing the wrong invoice number. Sent INV-3307 and the subject said INV-3306. The body and attachment are correct, which makes it eve
+T880972 normal solved | Re: Fw: Re: | need to change our invoice number format mid year. auditors are fine with it but will the old invoices get renumbered?? really hope not
+T881000 normal solved | Question about our renewal date | Hi team,  Could you let me know exactly when our plan renews? The partners have decided not to continue after this term and I'd like to make sure we give the right amount
+T881006 normal solved | Still waiting on a reply | Our finance controller has asked me for a written breakdown of the prorated amount on our latest invoice before she will approve it for payment. She specifically wants th
+T881008 low solved | Account change | Hi team,  The tax line on our invoices just says Tax. Could it say VAT (20%) instead? Clients' accounts teams keep asking.
+T881009 normal solved | Not sure who to ask | An invoice in our account says Paid, but the money never arrived and the client confirms they haven't paid it yet. Can you explain how it ended up marked paid, and help u
+T881017 normal solved | Quick favour | credit note question. client overpaid by 180, want to leave it sitting as credit for next month rather than refund. how  Ethan
+T881024 normal pending | Billed annual renewal after moving to mo | We moved from annual Enterprise to monthly Team well before the renewal date, and got a confirmation screen saying so. INV-25822 is a full 12-month Enterprise renewal. Ob
+T881027 normal open | Couple of things | Hi,  One of our clients paid invoice 2214 by card through the portal, and then their accounts payable team also sent a bank transfer for the same amount. What's the clean
+T881033 normal pending | Can someone call me? | Hello,  Annual plan, seats added in month 11. The charge covers only the last month, which is fine, but then the renewal quote prices those seats for a full year at a hig

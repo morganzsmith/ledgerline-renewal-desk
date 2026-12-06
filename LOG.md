@@ -569,8 +569,8 @@ Running log of what we tried, what the tool got wrong on real records, and what 
    "Sign in as Maria Yardley" is now "Sign in as Maria", the button's real label. Every customer ID
    they quote exists in today's queue. `DESCRIPTION.md` is now 733 words; the audit's one-page
    target was about 600.
-5. **Publishing the fictional data room:** for the lead to confirm against the challenge rules. No
-   change.
+5. **Publishing the fictional data room:** confirmed by the lead as fine to publish. It goes into the
+   public repo in full.
 
 ## 2026-12-06 — Final check before hand-in (SHIP step 6)
 - **What changed while shipping, and why** (steps 0–5):

@@ -85,7 +85,11 @@ def generate(payload: RedactedPayload, slots: list[str], kind: Literal["email", 
 def _call_live(payload_json: str, slots: list[str], kind: str, cfg: dict, client=None) -> dict:
     import anthropic  # imported here so mock mode never needs the SDK or a key
 
-    client = client or anthropic.Anthropic()
+    if client is None:
+        from dotenv import load_dotenv  # key may live in .env (gitignored), per the spec
+        from settings import ROOT
+        load_dotenv(ROOT / ".env")
+        client = anthropic.Anthropic()
     m = cfg["model"]
     kwargs = dict(
         model=m["name"], max_tokens=m["max_tokens"], system=SYSTEM_PROMPT,

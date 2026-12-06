@@ -8,7 +8,8 @@ Stripe or HubSpot, never books a call, and never offers a discount.
 
 ## Run it (under 5 minutes, no API key needed)
 
-Two ways, both timed from a fresh clone on 2026-12-06. With **uv**, install took 12 s from an empty download cache, the app was serving 2 s later, and the first page renders in about 2 s.
+Two ways, both timed from a fresh clone with an empty download cache (2026-12-06): from clone to the
+app serving took **13 s with uv** and **21 s with pip**. The first page then renders in about 2 s.
 
 **With [uv](https://docs.astral.sh/uv/)** (recommended: it fetches Python 3.11 itself if you don't have it):
 

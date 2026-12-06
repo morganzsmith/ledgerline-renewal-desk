@@ -336,3 +336,18 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Buttons:** Approve & send is primary, with an icon.
 - **Checked in a browser:** headless-Chrome screenshots of every page, with no exceptions. The first pass found cut-off key figures ("$2,077,…"), arrows on informational deltas, cents on ARR, a clipped dossier table and NPS shown as "7.0". All fixed and re-checked.
 - **Correction:** COMPLIANCE.md cited `app.py:350` for the Growth threshold on Settings. That line had drifted earlier to the Account page. It now points to the threshold tile again.
+
+## 2026-12-06 — Hand-in checks: fresh clone, one-page description, consistency
+- **Empty Metrics page on a fresh clone (fixed).** `out/` was gitignored, so a judge cloning the repo saw no backtest and no simulation until they clicked Run and waited about 45 s. The backtest results (`out/backtest.csv`, `out/backtest_report.md`) are now committed; demo state stays ignored. A new test re-runs the backtest and fails if the committed file no longer matches the code. Regenerating it today gave an identical file.
+- **README install steps failed on a fresh machine (fixed).** Tested from a fresh clone with an empty download cache:
+  - `python3.11 -m venv` fails on a Mac without Python 3.11 under that name (this machine has only the system 3.9).
+  - The `uv venv` alternative creates an environment with **no pip**, so the next line, `pip install`, failed.
+  - I had claimed "under 5 minutes" without ever running the steps as written.
+  - The README now gives two routes, both re-tested from fresh clones: **13 s with uv** and **21 s with pip**, from clone to app serving. The full suite passes in the fresh clone (162 tests).
+- **requirements.txt minimums were too low.** They allowed Streamlit 1.35, but the app uses much newer features (segmented control, `delta_arrow`). Minimums are now the tested versions (Streamlit 1.68, pandas 3, anthropic 2); numpy is added because the simulation imports it.
+- **DESCRIPTION.md cut from 894 to 626 words** to fit one page. Same sections and figures.
+- **Consistency pass.** Every headline figure was recomputed from the code (98 renewals, 54 one-click, 62% clean of 1,332, AUC 0.76, $283,572 uplift ARR, 9.3 h, +5.8 points, 12/12 self-checks, 162 tests) and matched against README, DESCRIPTION, COMPLIANCE and DATA_FLOW. Every README demo claim (C1002, C1030, C1469, C1096) was re-checked. Found and fixed:
+  - COMPLIANCE.md said 161 tests.
+  - Two discount-gate references pointed at the wrong lines (`review_store.py:106` → `:128`, `:135` → `:142`).
+  - The read-only row didn't list the simulation's file write (`cli.py:60`).
+  - All 35 cited tests exist.

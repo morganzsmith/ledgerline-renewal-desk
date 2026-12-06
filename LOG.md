@@ -108,3 +108,31 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Not run.** It isn't a deliverable, and no credentials exist on this machine. Placeholders-only stays the design: Legal blocks exact numbers on real records anyway, and the guardrail is simpler with placeholders.
 - **Script ready** (`experiments/compare_exact_numbers.py`, fictional data only).
 - **A bigger open gap: the live model path has never made a real API call** (fake client only). If credentials appear, first run a 2-call live check, which confirms the SDK accepts the server-side fallback and structured-output settings. Run the comparison after that, time permitting. Live mode now reads `ANTHROPIC_API_KEY` from `.env` (gitignored).
+
+## 2026-12-06 — Phase 4: Streamlit app
+
+**Built:**
+- `app.py`: Queue, Account, Review, Outbox, Finance handoff, Metrics (placeholder), Settings.
+- `world.py`: UI-free loader. Mock mode drafts every account up front. Live mode drafts only when an account is opened, so loading the queue never fires 98 model calls.
+- `review_store.py`: approval gates, enforced outside the UI, plus decisions, mock outbox and agreed terms in `out/` JSON.
+- `handoff/`: CSV + markdown change sheet.
+- `README.md`: first version, with a demo path.
+- 19 new tests (102 total), including Streamlit AppTest renders of every page and a click-through: approve → customer agreed → change sheet.
+
+**Gates in review_store.py:**
+- every send needs a named reviewer and gets a timestamp;
+- hold and finance_first accounts have no email to send, only "mark handled" with a note;
+- a draft that fails the guardrail check can't be sent;
+- an edit re-runs the guardrail check;
+- if the only failures are discount wording or below-list prices a person added, the draft goes to "discount_pending", and only Maya Lindqvist or Daniel Banerjee can approve it;
+- terms can be marked agreed only after the email was approved and sent.
+
+**Decisions made while building, for the project lead to check:**
+- **Agreed terms are recorded by hand.** The tool can't see customer replies, so the AM clicks "Customer agreed" on the Outbox page. Only agreed terms reach the change sheet.
+- **A discount approved by Maya or Daniel still goes on the change sheet at list terms, with a FLAG.** The tool won't compute discounted Stripe terms (rule 4), so finance must confirm the price with the approver.
+- **Reviewer identity is a sidebar picker** (the 4 AMs, Daniel, Maya). There's no login: anyone can pick any name. That's fine for a demo, not for real use.
+
+**Surprises:**
+- `AppTest.from_file` resolves paths against the test file, not the working directory.
+- The first fresh-env install took 1 s only because uv's cache was warm. A cold `pip install` hasn't been timed, so the "under 5 minutes" README claim is still unverified on a clean machine.
+- First render of the app: 1.5 s (98 dossiers + 98 mock drafts).

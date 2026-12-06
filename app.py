@@ -1,0 +1,303 @@
+"""Ledgerline Renewal Desk: Streamlit app.
+
+    streamlit run app.py              # mode from config.yaml (mock by default)
+    streamlit run app.py -- --mock    # force mock: no API key, nothing leaves the machine
+    streamlit run app.py -- --live    # live model calls (fictional data room only, see DATA_FLOW.md)
+"""
+from __future__ import annotations
+
+import sys
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+from draft.egress import live_calls_allowed
+from handoff import change_sheet, change_sheet_markdown
+from review_store import DISCOUNT_APPROVERS, GateError, ReviewStore
+from settings import load_config
+from world import load_world
+
+st.set_page_config(page_title="Ledgerline Renewal Desk", layout="wide")
+
+CFG = load_config()
+MODE = "mock" if "--mock" in sys.argv else "live" if "--live" in sys.argv else CFG["ai"]["mode"]
+ACTION_LABEL = {"send": "Ready to send", "review": "Review", "call_review": "Call + review",
+                "finance_first": "Finance first", "hold": "Hold"}
+REVIEWERS = ["Hannah Drummond", "Maria Yardley", "Nadia Sinclair", "Nadia Upton",
+             "Daniel Banerjee", "Maya Lindqvist"]
+
+
+@st.cache_resource(show_spinner="Building dossiers and drafts...")
+def get_world(as_of: str, mode: str):
+    return load_world(as_of, mode)
+
+
+# ------------------------------------------------------------------ sidebar
+st.sidebar.title("Renewal Desk")
+as_of = st.sidebar.date_input("As of", value=date.fromisoformat(CFG["default_as_of"]))
+reviewer = st.sidebar.selectbox("You are", ["(choose)"] + REVIEWERS)
+reviewer = "" if reviewer == "(choose)" else reviewer
+page = st.sidebar.radio("Page", ["Queue", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"])
+ok, why = live_calls_allowed({**CFG, "ai": {**CFG["ai"], "mode": MODE}})
+st.sidebar.caption(f"AI mode: **{MODE}**. {'Live calls allowed: ' + why if ok else why}")
+st.sidebar.caption("Read-only: nothing is written to Stripe or HubSpot, and the tool books no calls. "
+                   "Sending goes to a mock outbox.")
+
+W = get_world(as_of.isoformat(), MODE)
+S = ReviewStore(W.as_of)
+
+
+def decision_label(cid: str) -> str:
+    d = S.decisions.get(cid)
+    return "" if not d else f"{d.status} ({d.reviewer})"
+
+
+def queue_frame() -> pd.DataFrame:
+    rows = []
+    for cid, d in W.dossiers.items():
+        a = W.assessments[cid]
+        dr = W.drafts.get(cid)
+        rows.append({
+            "renews": d.renewal_date, "id": cid, "customer": d.name, "AM": d.account_manager,
+            "plan": d.plan, "seats": d.seats, "ARR": d.arr, "risk": a.risk_score,
+            "action": ACTION_LABEL[a.next_action.value],
+            "draft": dr.status if dr else "not drafted (live)",
+            "why a person": "; ".join(a.review_reasons) or "-",
+            "decision": decision_label(cid),
+        })
+    return pd.DataFrame(rows)
+
+
+def why_box(cid: str):
+    a = W.assessments[cid]
+    dr = W.drafts.get(cid)
+    reasons = list(dict.fromkeys(a.review_reasons + (dr.review_reasons if dr else [])))
+    if reasons:
+        st.warning("**Why a person is needed:**\n" + "\n".join(f"- {r}" for r in reasons))
+    st.caption(f"Next action: **{ACTION_LABEL[a.next_action.value]}**. {a.action_reason}")
+
+
+def need_reviewer() -> bool:
+    if not reviewer:
+        st.info("Choose who you are in the sidebar to approve, edit or reject.")
+        return False
+    return True
+
+
+# ------------------------------------------------------------------ pages
+if page == "Queue":
+    st.header(f"Renewal queue: {len(W.dossiers)} renewals in the next {CFG['renewal_window_days']} days "
+              f"(as of {W.as_of})")
+    df = queue_frame()
+    c1, c2 = st.columns(2)
+    ams = c1.multiselect("Account manager", sorted(df.AM.unique()), default=sorted(df.AM.unique()))
+    acts = c2.multiselect("Next action", list(ACTION_LABEL.values()), default=list(ACTION_LABEL.values()))
+    view = df[df.AM.isin(ams) & df.action.isin(acts)].sort_values(["risk", "renews"], ascending=[False, True])
+    st.dataframe(view, hide_index=True, width="stretch",
+                 column_config={"ARR": st.column_config.NumberColumn(format="$%d")})
+    counts = df.action.value_counts()
+    st.caption(" · ".join(f"{k}: {counts.get(k, 0)}" for k in ACTION_LABEL.values()))
+
+    ready = [c for c in view.id if W.drafts.get(c) and W.drafts[c].status == "ready_to_send"
+             and c not in S.decisions]
+    st.subheader(f"Ready to send: {len(ready)} (one-click approve)")
+    if ready and need_reviewer():
+        for cid in ready:
+            dr = W.drafts[cid]
+            col1, col2 = st.columns([5, 1])
+            with col1.expander(f"{cid} {W.dossiers[cid].name}: {dr.subject}"):
+                st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}>\n\n{dr.body}")
+            if col2.button("Approve & send", key=f"q_{cid}"):
+                S.approve(W, cid, reviewer)
+                st.rerun()
+
+elif page == "Account":
+    ids = sorted(W.dossiers, key=lambda c: -W.assessments[c].risk_score)
+    cid = st.selectbox("Account", ids, format_func=lambda c: f"{c} {W.dossiers[c].name} "
+                       f"(risk {W.assessments[c].risk_score}, {ACTION_LABEL[W.assessments[c].next_action.value]})")
+    d, a = W.dossiers[cid], W.assessments[cid]
+    st.header(f"{d.name} ({cid})")
+    why_box(cid)
+    m = st.columns(6)
+    m[0].metric("Plan", d.plan)
+    m[1].metric("Seats", d.seats)
+    m[2].metric("ARR", f"${d.arr:,.0f}")
+    m[3].metric("Renews", str(d.renewal_date), f"{d.days_to_renewal} days", delta_color="off")
+    m[4].metric("Risk", a.risk_score, a.risk_band, delta_color="off")
+    m[5].metric("ARR rank", d.arr_rank)
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Rules that fired")
+        st.dataframe(pd.DataFrame([{"rule": h.code, "points": h.points, "reason": h.reason} for h in a.hits]),
+                     hide_index=True, width="stretch")
+        st.subheader("Offer (from code)")
+        o = a.offer
+        st.write(f"{o.plan}, {o.seats} seats at ${o.unit_price:g}/seat/month"
+                 + (f" + ${o.platform_fee:,.0f} platform fee" if o.platform_fee else "")
+                 + f" = **${o.arr:,.0f}/yr** from {o.effective_date}. Price change: {o.price_change}.")
+        if o.seat_option:
+            st.write(f"Seat option: {o.seat_option.seats} seats = ${o.seat_option.arr:,.0f}/yr ({o.seat_option.reason})")
+        if a.right_size_option:
+            st.info(f"Right-size (AM only, not in email): {a.right_size_option.seats} seats = "
+                    f"${a.right_size_option.arr:,.0f}/yr. {a.right_size_option.reason}")
+        for n in a.finance_notes:
+            st.caption(f"Finance: {n}")
+    with right:
+        st.subheader("Dossier")
+        u = d.usage
+        pc = lambda x: "n/a" if x is None else f"{x:+.0%}"  # noqa: E731
+        st.write(f"Seat use: {u.active_users}/{u.seats_licensed} "
+                 f"({(u.seat_utilisation or 0):.0%}); active users 3m/6m: {pc(u.active_users_change_3m)}/"
+                 f"{pc(u.active_users_change_6m)}; logins 3m/6m: {pc(u.logins_change_3m)}/{pc(u.logins_change_6m)}")
+        st.write(f"NPS: {d.nps_latest} ({d.nps_latest_survey}), previous {d.nps_previous}")
+        st.write(f"Last renewal: {d.contract.change_type_raw}, prior ARR {d.contract.prior_arr}, price rise "
+                 f"{d.contract.price_rise}, seat cut {d.contract.seat_cut}")
+        st.write(f"Open tickets: {d.open_tickets} {d.open_tickets_by_priority}; dispute: {d.dispute}; "
+                 f"escalation: {d.escalation}")
+        st.write(f"Overdue: {[(i.invoice_id, i.amount, i.days_past_due) for i in d.overdue_invoices]}; "
+                 f"paid but unmatched: {[(i.invoice_id, i.payment_id) for i in d.unmatched_payments]}")
+        st.write(f"Renewal opportunity: {d.renewal_opportunity_id} ({d.renewal_opportunity_stage}); "
+                 f"competitors: {d.competitor_mentions or 'none'}")
+        if d.data_issues:
+            st.error("Data issues: " + "; ".join(d.data_issues))
+
+    st.subheader("Email draft")
+    dr = W.draft(cid)
+    if dr.status == "no_email":
+        st.write(f"No customer email: {dr.note}")
+    else:
+        st.caption(f"Status: **{dr.status}** · prose source: {dr.model_source} · guardrail: "
+                   f"{'passed' if dr.guardrail.passed else 'FAILED'}")
+        st.text(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})\n"
+                f"Subject: {dr.subject}\n\n{dr.body}")
+        if not dr.guardrail.passed:
+            st.error("\n".join(dr.guardrail.failures))
+        with st.expander("What was sent to the model (redacted payload)"):
+            st.code(dr.payload_json, language="json")
+    b = W.brief(cid)
+    if b:
+        st.subheader("Call prep brief")
+        st.markdown(b.markdown())
+
+elif page == "Review":
+    st.header("Review queue")
+    pending, done = [], []
+    for cid in sorted(W.dossiers, key=lambda c: -W.assessments[c].risk_score):
+        a, dr, dec = W.assessments[cid], W.drafts.get(cid), S.decisions.get(cid)
+        needs = a.next_action.value != "send" or (dr and dr.status in ("blocked", "needs_review"))
+        if dec and dec.status == "discount_pending":
+            pending.insert(0, cid)
+        elif needs and not dec:
+            pending.append(cid)
+        elif needs:
+            done.append(cid)
+    st.caption(f"{len(pending)} waiting · {len(done)} decided. Edits re-run the guardrail check; "
+               f"discount wording added by a person goes to {' or '.join(DISCOUNT_APPROVERS)}.")
+    for cid in pending:
+        d, a = W.dossiers[cid], W.assessments[cid]
+        dr, dec = W.draft(cid), S.decisions.get(cid)
+        tag = "DISCOUNT APPROVAL" if dec and dec.status == "discount_pending" else ACTION_LABEL[a.next_action.value]
+        with st.expander(f"[{tag}] {cid} {d.name} · {d.plan} · ${d.arr:,.0f} · risk {a.risk_score} · "
+                         f"renews {d.renewal_date} · {d.account_manager}"):
+            why_box(cid)
+            if dec and dec.status == "discount_pending":
+                st.error(f"{dec.note}. Edited by {dec.reviewer} at {dec.at}. Guardrail: "
+                         + "; ".join(dec.guardrail.failures))
+                st.text(dec.body)
+                if reviewer in DISCOUNT_APPROVERS:
+                    if st.button("Approve discount & send", key=f"disc_{cid}"):
+                        S.approve_discount(W, cid, reviewer)
+                        st.rerun()
+                else:
+                    st.caption(f"Only {' or '.join(DISCOUNT_APPROVERS)} can approve this.")
+                continue
+            b = W.brief(cid)
+            if b:
+                with st.popover("Call prep brief"):
+                    st.markdown(b.markdown())
+            if dr.status == "no_email":
+                st.write(f"No email goes out. {dr.note}")
+                note = st.text_input("What did you do?", key=f"note_{cid}")
+                if need_reviewer() and st.button("Mark handled", key=f"h_{cid}"):
+                    S.mark_handled(cid, reviewer, note or "handled")
+                    st.rerun()
+                continue
+            if not dr.guardrail.passed:
+                st.error("Guardrail check failed:\n" + "\n".join(f"- {f}" for f in dr.guardrail.failures))
+            st.caption(f"To: {dr.to.first_name} {dr.to.last_name} <{dr.to.email}> ({dr.to.role})")
+            subj = st.text_input("Subject", dr.subject, key=f"s_{cid}")
+            body = st.text_area("Body", dr.body, height=380, key=f"b_{cid}")
+            c1, c2, c3 = st.columns([1, 1, 3])
+            if need_reviewer():
+                if c1.button("Approve & send", key=f"a_{cid}", type="primary"):
+                    try:
+                        res = S.approve(W, cid, reviewer, subj, body)
+                        if res.status == "discount_pending":
+                            st.warning("Discount wording found: sent to Maya Lindqvist / Daniel Banerjee.")
+                        st.rerun()
+                    except GateError as e:
+                        st.error(str(e))
+                reason = c3.text_input("Reject reason", key=f"r_{cid}")
+                if c2.button("Reject", key=f"x_{cid}"):
+                    S.reject(cid, reviewer, reason or "rejected")
+                    st.rerun()
+    if done:
+        st.subheader("Decided")
+        st.dataframe(pd.DataFrame([{"id": c, "customer": W.dossiers[c].name, "status": S.decisions[c].status,
+                                    "by": S.decisions[c].reviewer, "at": S.decisions[c].at,
+                                    "note": S.decisions[c].note} for c in done]), hide_index=True, width="stretch")
+
+elif page == "Outbox":
+    st.header("Mock outbox")
+    st.caption("Nothing here was sent anywhere. When the customer replies to accept, record it; agreed terms "
+               "go to the finance change sheet.")
+    if not S.outbox:
+        st.write("Empty. Approve drafts on the Queue or Review page.")
+    for i, m in enumerate(reversed(S.outbox)):
+        cid = m["customer_id"]
+        with st.expander(f"{m['sent_at']} · {cid} · {m['subject']} · approved by {m['approved_by']}"):
+            st.text(f"To: {m['to_name']} <{m['to']}>\n\n{m['body']}")
+            if cid in S.agreements:
+                ag = S.agreements[cid]
+                st.success(f"Terms agreed ({ag.option}), recorded by {ag.agreed_by} at {ag.agreed_at}")
+            elif need_reviewer():
+                c1, c2 = st.columns(2)
+                if c1.button("Customer agreed: renewal terms", key=f"ag_{i}"):
+                    S.mark_agreed(W, cid, reviewer, "base")
+                    st.rerun()
+                if W.assessments[cid].offer.seat_option and c2.button("Customer agreed: extra seats", key=f"ags_{i}"):
+                    S.mark_agreed(W, cid, reviewer, "seat_option")
+                    st.rerun()
+
+elif page == "Finance handoff":
+    st.header("Finance change sheet")
+    st.caption("Agreed terms for finance to apply by hand in Stripe. The tool never writes to Stripe or HubSpot.")
+    df = change_sheet(W, S.agreements)
+    st.dataframe(df, hide_index=True, width="stretch")
+    c1, c2 = st.columns(2)
+    c1.download_button("Download CSV", df.to_csv(index=False), f"change_sheet_{W.as_of}.csv", "text/csv")
+    c2.download_button("Download markdown", change_sheet_markdown(df, W.as_of), f"change_sheet_{W.as_of}.md")
+    st.subheader("Finance actions in the renewal window")
+    rows = [{"id": c, "customer": W.dossiers[c].name, "AM": W.dossiers[c].account_manager, "note": n}
+            for c, a in W.assessments.items() for n in a.finance_notes]
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+elif page == "Metrics":
+    st.header("Metrics")
+    st.info("Hours-saved estimate and backtest arrive in Phase 5.")
+
+elif page == "Settings":
+    st.header("Settings (from config.yaml)")
+    st.metric("Growth call threshold (seats)", CFG["growth_call_seat_threshold"])
+    st.caption("A working rule, not written policy. Growth accounts at or above this seat count get a call "
+               "and a person's approval. Change it in config.yaml.")
+    st.write({k: CFG[k] for k in ("renewal_window_days", "overdue_days", "top_n_by_arr",
+                                  "dispute_lookback_days", "default_as_of")})
+    st.subheader("Rules")
+    st.json(CFG["rules"], expanded=False)
+    st.subheader("Pricing")
+    st.json(CFG["pricing"], expanded=False)
+    st.subheader("AI")
+    st.json({**CFG["ai"], "mode_this_session": MODE, "model": CFG["model"]}, expanded=False)

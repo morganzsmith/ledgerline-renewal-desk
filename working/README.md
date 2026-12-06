@@ -7,7 +7,7 @@ the working log the challenge asks for. `LOG.md` (repo root) is the readable sum
 
 The whole project ran as **one Claude Code session**, so there is one session file. It is copied from
 `~/.claude/projects/<this project>/` with three kinds of private value replaced, and nothing else changed:
-the user's email address → `[user email]`, the local username (mostly inside file paths) → `[user]`, and the user's real name → `[user name]`.
+the user's email address → `[user email]`, the local username (mostly inside file paths) → `[user]`, and the user's real name → `[user name]`. Parts of these values are replaced too, so a value written in two halves (as some redaction commands in the session did) can't be put back together.
 Every line is still valid JSON.
 
 | File | What it is |

@@ -615,3 +615,17 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   - Streamlit Cloud itself: the build and its real sleep page.
   - The live model path: still never called with a real API key.
   - The first deploy and the first keep-alive run are the real tests.
+
+### Mistake in the transcript redaction (found during the final copy)
+- **What went wrong:** my own redaction and search commands wrote the user's email username and real
+  name in two halves (for example `"a" + "b"` in code), to avoid typing them out. The whole-value
+  replacement didn't catch the halves, so the committed transcript copies from `594ba68` to `be385bd`
+  let anyone reading them put the email username and name back together.
+- **Caught by:** the final copy's check reported 12 leftovers. Those were only the email domain, but
+  reading their context showed the split values.
+- **Fix:** the redaction now also replaces each half and the first name on its own. Neither appears
+  anywhere else in the transcript or the data room, so nothing legitimate changes. The current copy
+  has none left.
+- **Still open:** the six earlier local commits keep the old copies. None has been pushed, so the
+  history can be cleaned before the first push. That needs the lead's approval (no history rewrite
+  without asking).

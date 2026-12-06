@@ -556,3 +556,18 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **README links:** every relative link and named file is in git except `SETUP.md`, which is linked
   but not committed. Also expected: `.streamlit/secrets.toml` (gitignored on purpose) and the
   `LIVE_URL` placeholder.
+
+### Decisions after the clean-up report (agreed with the project lead)
+1. **Commit identity:** the history is left as it is. All 41 earlier commits show the lead's name and
+   gmail address. To keep the address private on future commits, the lead can use GitHub's private
+   "noreply" email (GitHub → Settings → Emails).
+2. **Older transcript in history:** left as it is, with no history rewrite. The version committed earlier
+   contains the local username inside file paths, and nothing else private. The current copy is clean.
+3. **Real name in the transcript:** replaced with `[user name]` (4 places). The final re-copy will
+   replace it too.
+4. **The lead's files:** `SETUP.md`, `DESCRIPTION.md` and `DEMO_SCRIPT.md` committed as written. One fix:
+   "Sign in as Maria Yardley" is now "Sign in as Maria", the button's real label. Every customer ID
+   they quote exists in today's queue. `DESCRIPTION.md` is now 733 words; the audit's one-page
+   target was about 600.
+5. **Publishing the fictional data room:** for the lead to confirm against the challenge rules. No
+   change.

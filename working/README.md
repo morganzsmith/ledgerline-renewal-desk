@@ -6,7 +6,7 @@ the working log the challenge asks for. `LOG.md` (repo root) is the readable sum
 ## Transcripts (`transcripts/`)
 
 The whole project ran as **one Claude Code session**, so there is one session file. It is copied from
-`~/.claude/projects/<this project>/` with two kinds of private value replaced, and nothing else changed:
+`~/.claude/projects/<this project>/` with three kinds of private value replaced, and nothing else changed:
 the user's email address → `[user email]`, the local username (mostly inside file paths) → `[user]`, and the user's real name → `[user name]`.
 Every line is still valid JSON.
 

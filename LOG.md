@@ -192,3 +192,23 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   - High band: 76 renewals, 71% bad (26% churn, 41% late). Low band: 66% clean.
 - **The new rule duplicates part of overdue_invoice.** An invoice overdue at as-of also counts as late history. Accepted: both fire, overdue still drives finance_first.
 - **The Metrics page's "where the rules do badly" box was hard-coded** with the old numbers. It's now generated from the backtest (`weak_spots`). Still weak: seat cuts (AUC 0.52), churn before 2025, disputes unmeasurable. Rules no better than average: nps_passive, low_seat_use, written_off_12m, last_renewal_seat_cut.
+
+## 2026-12-06 — Phase 6: hand-in
+
+- **Docs:**
+  - `COMPLIANCE.md`: every non-negotiable with the file:line where it's enforced and the test that holds it. A script checked that every cited test exists.
+  - `DESCRIPTION.md`: one page.
+  - `README.md`: verified facts, known limits.
+- **What the compliance pass found:**
+  - **No test covered the call-prep brief.** Added `test_call_brief_has_every_section_and_books_nothing`: every brief in today's queue (38) has all six sections, names Maya and Daniel, says to book by hand, and has no link. 112 tests total.
+  - **One citation pointed to the wrong test file** (the real-records block lives in `test_llm.py`). Fixed.
+  - **The README demo was out of date** after the late-payment rule: C1030's risk is 100, not 90. C1469's name was also wrong ("Kingsway Engineering Group"). Fixed.
+- **Install timing verified:** a cold `pip install --no-cache-dir -r requirements.txt` into a fresh Python 3.11 venv took 17 s. The README's under-5-minutes claim now rests on a real timing.
+- **Transcripts** copied to `working/transcripts/`. The session transcript contains the project lead's own account email (Claude Code session context). It isn't committed until they decide (see the hand-in message).
+
+### Things that remain open
+1. **The live API path has never run.** A 2-call smoke test needs credentials.
+2. **The hours-saved estimate rests on assumed minutes.** It needs AM timings.
+3. **Dispute rules are unmeasured** (4 months of ticket history). Precision was checked by eye on 44 hits, with one known miss (T880432).
+4. **There's no login on the reviewer picker.**
+5. **Legal's open questions** (DATA_FLOW.md §5): Bedrock under the AWS agreement, a DPA, retention, server-side fallback.

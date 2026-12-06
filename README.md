@@ -8,7 +8,8 @@ Stripe or HubSpot, never books a call, and never offers a discount.
 
 ## Run it (under 5 minutes, no API key needed)
 
-Python 3.11+.
+Python 3.11+. A cold `pip install` (no cache) took 17 s on our machine; the app's first page renders in
+about 2 s.
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate     # or: uv venv --python 3.11 .venv
@@ -58,4 +59,14 @@ offer, next action · `templates/renewal.md` · `draft/` redact, model client, f
 briefs · `review_store.py` approval gates and mock outbox · `handoff/` finance change sheet ·
 `backtest/` point-in-time backtest and hours-saved estimate · `app.py` · `config.yaml` (every threshold) · `tests/`.
 
-Docs: `DATA_FLOW.md` (for Legal), `LOG.md` (what we tried and what went wrong), `DESCRIPTION.md` (Phase 6).
+Docs: `DESCRIPTION.md` (one page: process, what the tool does, AI vs person), `DATA_FLOW.md` (for Legal:
+exactly what reaches the model), `COMPLIANCE.md` (every rule, where it's enforced, the test that holds it),
+`LOG.md` (what we tried, what went wrong, what changed), `notes/data_map.md` (joins and data problems).
+
+## Known limits
+
+- **The live model path is untested against the real API.** No credentials were available, so it's tested
+  with a fake client only. Mock mode, the default, is fully tested.
+- **No login.** The reviewer is picked from a list, so anyone can approve as Maya or Daniel.
+- **Hours saved is an estimate** from assumed minutes per renewal (`config.yaml` `hours_saved`), not timings.
+- **Dispute rules can't be backtested.** Ticket history covers only Jul–Oct 2026.

@@ -201,3 +201,20 @@ def test_price_uplift_drafts_on_historical_renewals(dr, cfg):
         e = draft_email(d, A[d.customer_id], dr.contacts, cfg, idents, names)
         assert e.guardrail.passed, e.guardrail.failures
         assert f"${A[d.customer_id].offer.unit_price:g} per seat per month, up from ${d.price.effective_per_seat:g}" in e.body
+
+
+def test_call_brief_has_every_section_and_books_nothing(live, cfg, dr):
+    from draft.pipeline import draft_brief, needs_brief
+    from draft.redact import known_identifiers
+    from rules import assess
+    idents = known_identifiers(dr)
+    briefs = [(c, draft_brief(d, assess(d, cfg), cfg, idents).markdown())
+              for c, d in live.items() if needs_brief(assess(d, cfg))]
+    assert len(briefs) >= 30
+    for cid, md in briefs:
+        low = md.lower()
+        for section in ("summary", "risk drivers", "proposed offer", "objections", "questions", "what not to offer"):
+            assert section in low, (cid, section)
+        assert "maya lindqvist" in low and "daniel banerjee" in low, cid
+        assert "book the call by hand" in low, cid
+        assert "http" not in low and "calendar link" not in low, cid

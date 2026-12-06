@@ -42,6 +42,9 @@ model:
 drafting:
   change_deadline_days: 30   # seat/plan changes due this many days before renewal (from the current template)
   invoice_lead_days: 14
+  # A reply-by date must give the customer at least this many days. Closer renewals are asked to reply
+  # before the renewal date instead (audit: 14 one-click emails said "let me know by" the send day).
+  min_notice_days: 7
 
 rules:
   seat_use_high: 0.90          # > this: propose adding seats

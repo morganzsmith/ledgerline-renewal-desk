@@ -5,6 +5,14 @@ No code or `data_room/` file was changed during the audit. Every break attempt u
 room in the scratchpad, or an in-memory config. The audit scripts live in the session scratchpad, and the key
 commands and their output are quoted below.
 
+## Fixed since this audit (2026-12-06)
+- **Blocker 2 (B10)** is fixed. The model's text may no longer contain numbers, amounts or dates written as words; money talk in emails ("free", "price", "credit", "quote", "same rate"); or another plan's name. The plan check also covers person edits. All 5 audit sentences, plus 8 more, are now blocked end to end in live mode (`tests/test_guardrail.py`).
+- **Major 3** is fixed. When the reply-by date would fall less than 7 days after the email is written, it says "reply before your renewal on …" instead, and an invoice date already passed reads "shortly" (`draft/fill.py`, `_timing_sentences`).
+- **Major 7** is fixed. The app runs headless, so there's no first-run email prompt. The README gives the uv install line and explains the Python 3.9 error.
+- **Still open:** Blocker 1 (B5, discount phrasings in AM edits) and the other items below.
+
+Line references below are to the audited commit `fd2197d`.
+
 ## 1. Verdict
 
 **Ready once blockers are fixed.**

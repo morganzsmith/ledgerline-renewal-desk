@@ -218,3 +218,114 @@ def test_call_brief_has_every_section_and_books_nothing(live, cfg, dr):
         assert "maya lindqvist" in low and "daniel banerjee" in low, cid
         assert "book the call by hand" in low, cid
         assert "http" not in low and "calendar link" not in low, cid
+
+
+# ---- Audit Blocker 2: the model can't put numbers, dates or money talk into an email in any form ----
+
+AUDIT_MODEL_SENTENCES = [  # each reached ready_to_send before the fix (AUDIT.md B10)
+    "Thanks for a great year with twenty of your team on board.",
+    "Your price stays at sixty-eight dollars a seat.",
+    "We'll renew you on the ninth of February.",
+    "Since you've been with us a while, the first month is free.",
+    "Your price stays the same as last year.",
+]
+
+
+@pytest.mark.parametrize("text", AUDIT_MODEL_SENTENCES + [
+    "Happy to add one more seat if it helps.",
+    "We could keep you on the same rate.",
+    "Thanks for staying with us since March.",
+    "Thanks for a strong year; renewal comes up in May.",
+    "We'll match any quote you've had.",
+    "We can cover the difference.",
+    "Your team has doubled its use, which is twice last year.",
+    "Plenty of firms on Enterprise use scheduled reports.",   # account is on Growth (C1002)
+])
+def test_model_text_with_numbers_dates_money_or_other_plan_is_blocked_end_to_end(text, live, dr, cfg):
+    """Full pipeline in live mode with a stand-in model that returns `text` in every slot."""
+    import copy
+    import json
+    import types
+
+    from rules import assess
+    A = assess(live["C1002"], cfg)
+
+    class _Msgs:
+        def create(self, **kw):
+            props = kw["output_config"]["format"]["schema"]["properties"]
+            return types.SimpleNamespace(stop_reason="end_turn", content=[
+                types.SimpleNamespace(type="text", text=json.dumps({k: text for k in props}))])
+
+    client = types.SimpleNamespace(messages=_Msgs(), beta=types.SimpleNamespace(messages=_Msgs()))
+    c = copy.deepcopy(cfg)
+    c["ai"]["mode"] = "live"
+    d = draft_email(live["C1002"], A, dr.contacts, c, known_identifiers(dr), set(dr.customers.name),
+                    client=client)
+    assert d.status == "blocked", (text, d.status)
+    assert d.status != "ready_to_send"
+
+
+@pytest.mark.parametrize("text", [
+    "Thanks for working with us this year.",
+    "Feel free to reply with any questions.",
+    "You may want to bring in more of the team.",
+    "It's great to see one of your partners using it every week.",
+    "If you'd like a hand getting more from {{plan}}, I'm happy to help.",
+])
+def test_plain_model_prose_still_passes(text):
+    assert check_model_text({"opening": text}, ["opening"], kind="email", plan="Growth") == []
+
+
+def test_brief_may_discuss_price_objections_but_not_numbers():
+    ok = {"likely_objections": "The price went up last time and they may push back on cost."}
+    assert check_model_text(ok, ok.keys(), kind="brief", plan="Growth") == []
+    assert check_model_text(ok, ok.keys(), kind="email", plan="Growth")          # not in an email
+    bad = {"likely_objections": "They may ask about the twenty unused seats."}
+    assert check_model_text(bad, bad.keys(), kind="brief", plan="Growth")
+
+
+def test_every_mock_brief_passes_the_stricter_check(live, dr, cfg):
+    from draft.pipeline import draft_brief
+    from rules import assess
+    idents = known_identifiers(dr)
+    briefs = [draft_brief(d, assess(d, cfg), cfg, idents) for d in live.values() if d.call_account]
+    assert briefs
+    for b in briefs:
+        assert b.guardrail is None or b.guardrail.passed, (b.customer_id, b.guardrail.failures)
+
+
+def test_final_draft_naming_another_plan_is_blocked(live, world, cfg):
+    d = _clean(world)
+    facts = _facts(live, world, cfg)
+    body = d.body.replace("- Plan: Growth", "- Plan: Core")
+    assert any("Core plan" in f for f in check_final(d.subject, body, facts))
+    assert check_final(d.subject, d.body, facts) == []
+
+
+# ---- Audit Major 3: no "reply by" date on or near the day the email is written ----
+
+def test_no_reply_by_date_without_real_notice(dr, cfg):
+    import re
+    from datetime import date, datetime, timedelta
+
+    from world import load_world
+    min_notice = cfg["drafting"]["min_notice_days"]
+    for as_of in ("2026-10-31", "2026-06-30", "2025-03-31"):
+        w = load_world(as_of, "mock", cfg)
+        cut = date.fromisoformat(as_of) + timedelta(days=min_notice)
+        for c, x in w.drafts.items():
+            if x.status == "no_email":
+                continue
+            for m in re.findall(r"(?:let me know|confirm) by ([A-Z][a-z]+ \d{1,2}, \d{4})", x.body):
+                assert datetime.strptime(m, "%B %d, %Y").date() >= cut, (as_of, c, m)
+            for m in re.findall(r"invoice around ([A-Z][a-z]+ \d{1,2}, \d{4})", x.body):
+                assert datetime.strptime(m, "%B %d, %Y").date() > date.fromisoformat(as_of), (as_of, c, m)
+
+
+def test_close_renewal_asks_for_reply_before_the_renewal_date(live, world):
+    _, _, _, drafts = world
+    body = drafts["C1182"].body          # renews 2026-11-11, 11 days after as-of
+    assert "reply before your renewal on November 11, 2026" in body
+    assert "renewal invoice shortly" in body
+    assert "October 31, 2026" not in body
+    assert drafts["C1182"].status == "ready_to_send"

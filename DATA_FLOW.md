@@ -85,6 +85,9 @@ For a standard renewal email the payload is the same shape, with `risk_drivers: 
 
 The reply is checked before anything else happens. A **guardrail check** (`draft/guardrail.py`) blocks the draft if:
 - the model's text contains any digit, `$`, `%`, link or email, or a placeholder it may not use;
+- the model's text writes a number, amount or date in words ("twenty", "sixty-eight dollars", "the ninth
+  of February", "half"), names a plan other than the account's, or, in an email, mentions money at all
+  (price, cost, free, credit, quote, "same rate");
 - the final, filled draft contains any number or date that isn't in the offer, any discount wording, a price
   below list, an unfilled placeholder, another customer's name, or a suspension or legal threat.
 

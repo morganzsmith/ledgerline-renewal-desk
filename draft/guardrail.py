@@ -1,9 +1,10 @@
 """Guardrail check. Any failure blocks the draft and sends it to the review queue.
 
 Two layers:
-1. On the model's own text (before fill-in): no digits, $, % or dates at all; only allowed
-   {{placeholders}}; no URLs or emails. Since the model never sees numbers, any number it writes
-   is invented.
+1. On the model's own text (before fill-in): no digits, $, % or dates at all, and no numbers,
+   money words or months written as words; in emails, no talk of price, cost, free periods,
+   credits or quotes; no plan but the account's own; only allowed {{placeholders}}; no URLs or
+   emails. Since the model never sees numbers, any number it writes is invented.
 2. On the final filled draft: every number, price and date must be one the offer/dossier allows;
    no discount language; no price below list; no unfilled placeholders; no other customer's name;
    no collections threats.
@@ -34,6 +35,38 @@ DISCOUNT_PATTERNS = {
     "price_lock": r"\bprice (freeze|lock|match|protection)\b|\block in\b.{0,20}\bprice|\bmulti-?year\b",
     "match_competitor": r"\bmatch\b.{0,30}\b(competitor|their price|other quote)",
 }
+# Model text: numbers in words are still numbers (CLAUDE.md rule 6). Found in the audit: "twenty of your
+# team", "sixty-eight dollars", "the ninth of February" passed the digit-only check and reached one-click
+# emails. "one", "first" and "second" are too common in plain English to ban alone; "one" is caught
+# before a unit ("one month", "one more seat").
+_NUM_WORDS = (r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
+              r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+              r"hundred|thousand|million|billion|dozen|third|fourth|fifth|sixth|seventh|eighth|ninth|"
+              r"tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|"
+              r"nineteenth|twentieth|thirtieth")
+_UNITS = (r"months?|years?|weeks?|days?|seats?|users?|licen[cs]es?|invoices?|dollars?|cents?|percent|"
+          r"quarters?|logins?")
+MODEL_NUMBER_PATTERNS = {
+    "number word": rf"\b({_NUM_WORDS})(-\w+)?\b",
+    "'one' + unit": rf"\b(one|single)\s+(\w+\s+)?({_UNITS})\b",
+    "money or percent word": r"\b(dollars?|cents?|percent|per\s*cent|usd|eur|euros?|gbp|bucks)\b",
+    "half or multiple": r"\b(half|halve|double|triple|twice)\b",
+}
+# Month names are dates. Case-sensitive; "May" only where it reads as a month ("in May"), not "you may".
+_MONTHS_NOT_MAY = "January|February|March|April|June|July|August|September|October|November|December"
+MODEL_DATE_PATTERN = rf"\b({_MONTHS_NOT_MAY})\b|\b(in|by|on|of|until|before|after|from|since|early|late|mid)\s+May\b"
+# Email prose may not talk about money at all: the template carries every term. Stricter than
+# DISCOUNT_PATTERNS on purpose ("the first month is free" passed those in the audit).
+MODEL_MONEY_TALK = {
+    "free": r"\bfree\b(?!\s+to\b)|\bon us\b|\bno (extra )?charge\b|\bat no (extra )?cost\b|\bcomplimentary\b",
+    "price talk": r"\b(price[sd]?|pricing|costs?|cheap(er|est)?|quot(e|es|ed)|refunds?|rebates?|credits?|"
+                  r"discount\w*|savings?|bargain|deal)\b",
+    "keep terms": r"\b(keep|hold|lock|freeze|same)\b.{0,25}\b(rate|terms|pricing|price)\b",
+    "match": r"\bmatch\w*\b.{0,30}\b(competitor|quote|offer|price|rate|deal)",
+    "cover the difference": r"\bcover\w*\b.{0,15}\bdifference\b",
+}
+PLANS = ("Core", "Growth", "Enterprise")
+
 THREAT_PATTERNS = {  # collections policy: no threats without VP Finance sign-off
     "suspension": r"\bsuspen(d|ded|ding|ds|sion)\b",
     "legal_action": r"\blegal action\b|\bcollections agency\b|\bsolicitor\b",
@@ -49,7 +82,15 @@ def _scan(text: str, patterns: dict[str, str]) -> list[str]:
     return [name for name, pat in patterns.items() if re.search(pat, text, re.IGNORECASE)]
 
 
-def check_model_text(parts: dict[str, str], allowed_slots: Iterable[str]) -> list[str]:
+def _other_plans(text: str, plan: str | None) -> list[str]:
+    """Plan names other than the account's own (case-sensitive: 'Growth', not 'growth')."""
+    return [p for p in PLANS if p != plan and re.search(rf"\b{p}\b", text)] if plan else []
+
+
+def check_model_text(parts: dict[str, str], allowed_slots: Iterable[str], kind: str = "email",
+                     plan: str | None = None) -> list[str]:
+    """kind='email': customer-facing prose, so no money talk either. kind='brief': internal call prep,
+    may discuss price objections, but still no numbers or dates in any form."""
     fails = []
     allowed_slots = set(allowed_slots)
     if set(parts) != allowed_slots:
@@ -69,6 +110,21 @@ def check_model_text(parts: dict[str, str], allowed_slots: Iterable[str]) -> lis
             fails.append(f"slot '{slot}' has a malformed placeholder")
         if re.search(r"https?://|www\.|@", text):
             fails.append(f"slot '{slot}' contains a link or email")
+        for name, pat in MODEL_NUMBER_PATTERNS.items():
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                fails.append(f"slot '{slot}' contains a {name} ('{m.group(0)}'): model must not write numbers")
+        m = re.search(MODEL_DATE_PATTERN, text)
+        if m:
+            fails.append(f"slot '{slot}' contains a date word ('{m.group(0)}'): model must not write dates")
+        if kind == "email":
+            for name, pat in MODEL_MONEY_TALK.items():
+                m = re.search(pat, text, re.IGNORECASE)
+                if m:
+                    fails.append(f"slot '{slot}' talks about money ({name}: '{m.group(0)}'): "
+                                 "the template carries every term")
+        for other in _other_plans(text, plan):
+            fails.append(f"slot '{slot}' names the {other} plan; the account is on {plan}")
     return fails
 
 
@@ -110,10 +166,14 @@ def check_final(subject: str, body: str, facts: Facts, other_names: Iterable[str
         if n and n != facts.company and len(n) > 4 and n in text:
             fails.append("mentions another customer's name")
             break
+    # The plan named anywhere must be the offer's plan (audit: "Plan: Core" on a Growth renewal passed).
+    for other in _other_plans(text.replace(facts.company, ""), facts.plan):
+        fails.append(f"names the {other} plan; the offer is {facts.plan}")
     return fails
 
 
 def run_guardrail(parts: dict[str, str], allowed_slots, subject: str, body: str, facts: Facts,
                   other_names: Iterable[str] = ()) -> GuardrailResult:
-    fails = check_model_text(parts, allowed_slots) + check_final(subject, body, facts, other_names)
+    fails = (check_model_text(parts, allowed_slots, kind="email", plan=facts.plan)
+             + check_final(subject, body, facts, other_names))
     return GuardrailResult(passed=not fails, failures=fails)

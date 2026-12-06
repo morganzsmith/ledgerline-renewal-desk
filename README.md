@@ -11,7 +11,8 @@ Stripe or HubSpot, never books a call, and never offers a discount.
 Two ways, both timed from a fresh clone with an empty download cache (2026-12-06): from clone to the
 app serving took **13 s with uv** and **21 s with pip**. The first page then renders in about 2 s.
 
-**With [uv](https://docs.astral.sh/uv/)** (recommended: it fetches Python 3.11 itself if you don't have it):
+**With [uv](https://docs.astral.sh/uv/)** (recommended: it fetches Python 3.11 itself if you don't have it).
+No uv yet? `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new terminal.
 
 ```bash
 uv venv --python 3.11 .venv
@@ -19,7 +20,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/streamlit run app.py -- --mock
 ```
 
-**With Python 3.11+ already installed** (check with `python3 --version`; macOS's built-in 3.9 is too old):
+**With Python 3.11+ already installed** (check with `python3 --version`). macOS's built-in 3.9 is too old:
+if pip says `No matching distribution found for pandas`, that's why. Use the uv route instead.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -27,7 +29,9 @@ pip install -r requirements.txt
 streamlit run app.py -- --mock
 ```
 
-The app opens at http://localhost:8501 on the sign-in page (accounts below). The Metrics page loads
+Then open **http://localhost:8501** in your browser: it shows the sign-in page (accounts below). The app
+runs headless (`.streamlit/config.toml`), so it doesn't open a browser tab by itself and doesn't stop to
+ask for an email address the first time Streamlit runs on a machine. The Metrics page loads
 instantly: the backtest results are committed in `out/`, and a test fails if they drift from the code.
 
 `--mock` uses canned prose for the model's parts, so nothing leaves the machine. Mock is also the default
@@ -35,7 +39,7 @@ in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "
 box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
 shows that date's renewal queue, built only from data known on that day.
 
-Tests: `pytest -q` (162 tests, about 90 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
+Tests: `pytest -q` (185 tests, about 90 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
 `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 

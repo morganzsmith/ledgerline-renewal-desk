@@ -155,7 +155,7 @@ def draft_brief(d: Dossier, a: Assessment, cfg: dict, idents: set[str], client=N
 
     flat = {"summary": parts["summary"], "likely_objections": " ".join(parts["likely_objections"]),
             "questions_to_ask": " ".join(parts["questions_to_ask"])}
-    fails = check_model_text(flat, flat.keys())
+    fails = check_model_text(flat, flat.keys(), kind="brief", plan=d.plan)
     for k, v in flat.items():
         for name, pat in DISCOUNT_PATTERNS.items():
             if re.search(pat, v, re.IGNORECASE):

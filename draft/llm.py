@@ -20,7 +20,8 @@ sends what you write.
 
 You receive a JSON payload of categories about one customer account (plan, billing frequency, how \
 close the renewal is, seat-use band, usage trend, NPS band, risk codes). You never see names, \
-numbers or dates, and you must not write any: no digits, no currency, no percentages, no dates. \
+numbers or dates, and you must not write any: no digits, no currency, no percentages, no dates, \
+and no numbers, amounts or months written as words either ("twenty", "ninth", "half", "March"). \
 Where a passage needs the customer's first name, company, plan, renewal date or the account \
 manager's name, write exactly one of these placeholders: {{first_name}} {{company}} {{plan}} \
 {{renewal_date}} {{account_manager}}. Code fills them in later. Prices, seat counts and totals are \
@@ -28,7 +29,9 @@ written by the template, not by you.
 
 Rules:
 - Never offer, suggest or hint at a discount, reduced price, credit, waiver, free period, price \
-lock, multi-year deal or special terms. Prices are fixed list prices.
+lock, multi-year deal or special terms. Prices are fixed list prices. In email passages, don't \
+mention money at all (price, cost, free, credit, quote): the template states every term.
+- Name only the customer's own plan, and only through {{plan}}.
 - Never threaten suspension, collections or legal action.
 - Don't promise features, dates or outcomes. Don't mention the customer's support tickets, \
 payments, invoices or survey answers unless the slot instructions ask for it.
@@ -191,8 +194,9 @@ QUESTIONS = {
 def mock_brief(p: RedactedPayload) -> dict:
     codes = p.risk_drivers
     worry = [c for c in codes if c in OBJECTIONS]
-    when = {"under_30_days": "within the month", "30_to_60_days": "in one to two months",
-            "60_to_90_days": "in two to three months"}[p.renewal_timing]
+    # No numbers in words either (guardrail): the brief's facts table gives the exact date and days.
+    when = {"under_30_days": "within the month", "30_to_60_days": "next month",
+            "60_to_90_days": "in a couple of months"}[p.renewal_timing]
     nps = "not recorded" if p.nps == "none" else f"{p.nps} ({p.nps_trend.value})"
     summary = (f"{p.plan} account billed {p.billing_frequency}, renewing {when}. Seat use is "
                f"{p.seat_utilisation.value} and usage is {p.usage_trend.value}; NPS is {nps}.")

@@ -12,3 +12,8 @@ toolbarMode = "viewer"      # no "Deploy" button or developer menu in the demo
 
 [browser]
 gatherUsageStats = false
+
+[server]
+# No first-run "Email:" prompt on a machine that has never run Streamlit (audit A1): headless mode
+# skips it. It also means the browser doesn't open by itself: open http://localhost:8501.
+headless = true

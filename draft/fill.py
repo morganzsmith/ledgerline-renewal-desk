@@ -62,6 +62,20 @@ class Facts(BaseModel):
     company: str
 
 
+def _timing_sentences(as_of: date, renewal: date, deadline: date, invoice: date, min_notice: int) -> dict:
+    if deadline >= as_of + timedelta(days=min_notice):
+        change = (f"If you'd like to change your seat count, let me know by {long_date(deadline)} so we can "
+                  "update your renewal invoice.")
+        confirm = f"Just reply to confirm by {long_date(deadline)}."
+    else:
+        change = (f"If you'd like to change your seat count, reply before your renewal on {long_date(renewal)} "
+                  "and I'll update your renewal invoice.")
+        confirm = f"Just reply to confirm before your renewal on {long_date(renewal)}."
+    invoice_note = (f"we'll send the renewal invoice around {long_date(invoice)}" if invoice > as_of
+                    else "we'll send the renewal invoice shortly")
+    return {"change_request": change, "confirm_request": confirm, "invoice_note": invoice_note}
+
+
 def build_facts(d: Dossier, a: Assessment, r: Recipient, cfg: dict) -> Facts:
     o = a.offer
     dr = cfg["drafting"]
@@ -73,8 +87,9 @@ def build_facts(d: Dossier, a: Assessment, r: Recipient, cfg: dict) -> Facts:
         "company": d.name,
         "account_manager": d.account_manager,
         "renewal_date": long_date(d.renewal_date),
-        "change_deadline": long_date(max(deadline, d.as_of)),
-        "invoice_date": long_date(max(invoice, d.as_of)),
+        # Code chooses the sentence: a reply-by date only when it leaves real notice; an invoice date
+        # only when it is still ahead. Never a date on or before the day the email is written.
+        **_timing_sentences(d.as_of, d.renewal_date, deadline, invoice, dr.get("min_notice_days", 7)),
         "plan": o.plan,
         "seats": str(o.seats),
         "unit_price": money(o.unit_price),

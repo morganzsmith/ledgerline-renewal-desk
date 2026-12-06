@@ -14,8 +14,10 @@ Replaces `data_room/docs/templates/renewal.md`. What changed and why:
 
 Placeholders filled by code: `{{first_name}}` `{{company}}` `{{account_manager}}` `{{renewal_date}}`
 `{{plan}}` `{{seats}}` `{{new_seats}}` `{{unit_price}}` `{{current_price}}` `{{platform_fee}}`
-`{{annual_total}}` `{{new_annual_total}}` `{{active_users}}` `{{change_deadline}}` `{{invoice_date}}`
-`{{fee_line}}` (Enterprise only: the platform fee bullet).
+`{{annual_total}}` `{{new_annual_total}}` `{{active_users}}` `{{fee_line}}` (Enterprise only: the platform
+fee bullet). Timing sentences chosen by code: `{{change_request}}`, `{{confirm_request}}` and `{{invoice_note}}`.
+They name the reply-by date (renewal − 30 days) only when it is at least `min_notice_days` (7) ahead, otherwise
+"reply before your renewal on …"; and the invoice date (renewal − 14 days) only while it is still ahead.
 
 <!-- variant: standard -->
 Subject: Your Ledgerline renewal on {{renewal_date}}
@@ -32,7 +34,7 @@ Your {{plan}} subscription for {{company}} renews on {{renewal_date}}. Here's wh
 
 {{ai:value_note}}
 
-If you'd like to change your seat count, let me know by {{change_deadline}} so we can update your renewal invoice. If everything looks right, you don't need to do anything: we'll send the renewal invoice around {{invoice_date}}.
+{{change_request}} If everything looks right, you don't need to do anything: {{invoice_note}}.
 
 {{ai:closing}}
 
@@ -56,7 +58,7 @@ Here's what renews:
 
 {{ai:value_note}}
 
-If you'd like to change your seat count, let me know by {{change_deadline}} so we can update your renewal invoice. Otherwise there's nothing to do: we'll send the renewal invoice around {{invoice_date}}.
+{{change_request}} Otherwise there's nothing to do: {{invoice_note}}.
 
 {{ai:closing}}
 
@@ -78,7 +80,7 @@ Here's what renews today:
 - Price: {{unit_price}} per seat per month
 {{fee_line}}- Annual total: {{annual_total}}
 
-If you'd like room to grow, we can renew at {{new_seats}} seats instead, at the same {{unit_price}} per seat per month, for an annual total of {{new_annual_total}}. Just reply to confirm by {{change_deadline}}. If we don't hear from you, we'll renew at {{seats}} seats.
+If you'd like room to grow, we can renew at {{new_seats}} seats instead, at the same {{unit_price}} per seat per month, for an annual total of {{new_annual_total}}. {{confirm_request}} If we don't hear from you, we'll renew at {{seats}} seats.
 
 {{ai:value_note}}
 

@@ -351,3 +351,31 @@ Running log of what we tried, what the tool got wrong on real records, and what 
   - Two discount-gate references pointed at the wrong lines (`review_store.py:106` → `:128`, `:135` → `:142`).
   - The read-only row didn't list the simulation's file write (`cli.py:60`).
   - All 35 cited tests exist.
+
+## 2026-12-06 — Fixes after the audit: model numbers in words, reply-by dates, first-run prompt
+- **Model prose could carry numbers in words (AUDIT Blocker 2).** The digit-only check let "twenty of
+  your team", "sixty-eight dollars a seat", "the ninth of February" and "the first month is free" reach
+  one-click emails in live mode. `check_model_text` now also rejects:
+  - number words, ordinals, half/double/twice, and "one" before a unit ("one month");
+  - money words and month names ("May" only when it reads as a month: "in May", not "you may");
+  - in emails, any money talk: price, cost, free, credit, quote, "same rate", "match", "cover the difference";
+  - a plan name other than the account's.
+  Person edits get the plan check too ("Plan: Core" on a Growth renewal passed before). Call-prep briefs
+  get the number and date checks but may talk about price, since objections often do.
+  - **Tested for false alarms first:** all 16 distinct mock email passages pass. The mock briefs
+    failed (341 texts): their timing phrase was "in one to two months". It now reads "next month" or
+    "in a couple of months". Five plain sentences are tested to still pass.
+  - **The system prompt now says the same,** so the live model is told what the check enforces.
+  - **Limit:** it's still a word list. A determined rewording could get past it, and the person
+    approving is the last line.
+- **"Reply by today" (AUDIT Major 3).** For renewals under 30 days away, the reply-by date was clamped
+  to the send day: 14 one-click emails said "let me know by October 31, 2026". Code now picks the
+  sentence. It gives a reply-by date only if it's at least `drafting.min_notice_days` (7) ahead,
+  otherwise "reply before your renewal on <date>". An invoice date already passed reads "shortly".
+  Tested on three as-of dates.
+- **First-run prompt (AUDIT Major 7).** `streamlit run` stopped at Streamlit's "Email:" prompt on a
+  machine that had never run it. `.streamlit/config.toml` now sets `server.headless = true`. Checked
+  in a copy of the repo with an empty home folder and no keyboard input: it served at once with no prompt.
+  The README says to open http://localhost:8501, adds the uv install line, and explains the
+  Python 3.9 pip error.
+- **Tests:** 162 → 185, all passing.

@@ -105,6 +105,22 @@ def as_of_box(where=st):
                           "data known on it. Applies to every page.")
 PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Self-checks",
          "Settings"]
+# Lay the page segmented control out as one grouped column (Streamlit draws it as a wrapping row).
+st.sidebar.markdown("""<style>
+.st-key-page [data-testid="stButtonGroup"] div:has(> button[data-variant="segmented_control"]) {
+    flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important;
+    gap: 0 !important; width: 100% !important; }
+.st-key-page button[data-variant="segmented_control"] {
+    width: 100% !important; max-width: none !important; flex: 0 0 auto !important;
+    justify-content: flex-start !important; text-align: left !important;
+    margin: 0 0 -1px 0 !important; border-radius: 0 !important; }
+.st-key-page button[data-variant="segmented_control"]:first-child {
+    border-top-left-radius: 0.5rem !important; border-top-right-radius: 0.5rem !important; }
+.st-key-page button[data-variant="segmented_control"]:last-child {
+    border-bottom-left-radius: 0.5rem !important; border-bottom-right-radius: 0.5rem !important;
+    margin-bottom: 0 !important; }
+.st-key-page button[data-variant="segmented_control"][data-selected="true"] { position: relative; z-index: 1; }
+</style>""", unsafe_allow_html=True)
 page = st.sidebar.segmented_control("Page", PAGES, default="Renewal queue", required=True, key="page",
                                     width="stretch")
 if page is None:  # required=True stops a click from emptying it; if it's ever empty, stay on the last page

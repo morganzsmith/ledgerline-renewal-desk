@@ -291,3 +291,9 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Edge case found by the test:** Streamlit's test harness can force the control to empty, and the app then rendered a blank page. A browser click can't do that with `required=True`, but the app now falls back to the last page shown instead of a blank one.
 - **Left as radio buttons:** the "Sort by" choices on Ready to send and Review, which are on-page options rather than navigation.
 - 1 new test (152 total).
+
+## 2026-12-06 — Page navigation as one grouped column (requested by the project lead)
+- **The change:** the segmented control wrapped into a block in the narrow sidebar. Sidebar CSS now stacks its buttons in one connected column, with the top and bottom corners rounded and the selected page highlighted. It's still the same `segmented_control` widget, so state and tests are unchanged.
+- **Dead end:** the first CSS targeted `button[data-testid^="stBaseButton-segmented_control"]`, guessed from the JS bundle, and did nothing. In Streamlit 1.68 the buttons carry `data-variant="segmented_control"` instead. Found by reading the live DOM through headless Chrome's DevTools protocol.
+- **Verified in a real browser:** a headless Chrome screenshot of a second app instance shows the column, and a scripted click on "Review" opened the Review page with its button selected. The AppTest suite can't see CSS.
+- **Fragility:** the CSS depends on Streamlit's internal markup (`stButtonGroup`, `data-variant`). A Streamlit upgrade could revert it to the wrapped layout. Navigation would still work, only the look changes.

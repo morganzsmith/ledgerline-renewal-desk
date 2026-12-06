@@ -303,3 +303,20 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Why self-checks come first:** they're what a person needs to act on. The red error banner now says "See Settings → Self-checks".
 - **The as-of box moved with them:** Settings now has one, since the self-checks run for that date.
 - The navigation has 8 pages. Tests updated (still 152).
+
+## 2026-12-06 — Simulation of fictional live renewals (requested by the project lead)
+- **Why:** the project lead asked what proves the tool improves the clean-renewal rate. Nothing can yet: the tool has never handled a live renewal. A simulation can show what the tool would do **under stated assumptions**, and what effect it would need. It can't show that it does.
+- **What `backtest/simulate.py` does:**
+  - **Fictional renewals:** each simulated year has 420 renewals (35/month), each with a SIM- ID and a future date. Each copies the profile of a real 2025-26 renewal: risk band, flags and next action as the rules saw them 90 days before. No names or IDs are copied (tested).
+  - **Without the tool:** the outcome is drawn from historical rates for that profile. Churn by risk band; late payment by (late payer, overdue now).
+  - **With the tool:** the same draw (common random numbers), and each bad outcome is prevented with an **assumed** probability (`config.yaml` `simulation.effects`): late payer → finance note 20%, overdue → finance first 30%, call account → call before email 15%.
+  - 2,000 simulated years.
+- **Result with those assumptions:** clean share 62.1% → 67.9%, **+5.8 points** (90% of simulated years +4.0 to +7.9). By action alone: finance note +5.2, finance first +0.3, call +0.3. With every effect at 0 it adds exactly 0 (a built-in check, tested). About a 10% effect gives +3 points, and about 17% gives +5.
+- **Bug caught by the calibration check:** without the tool, the first version simulated 64.4% clean against 61.1% in history. The late-payment rate was measured over all renewals, including churners who can't pay late, and then applied only to renewers, which undercounted late payment. It's now measured among renewers only: 62.1% vs 61.1%. The remaining 1 point comes from drawing churn and late payment independently.
+- **Limits, shown on the page:**
+  - The assumed effects decide the answer, and nothing in the data room can confirm them.
+  - Disputes are left out: there's no ticket history before Jul 2026 to model them.
+  - Harm the tool could do isn't modelled.
+  - The finance-note effect dominates because late payers are 38% of renewals and 75% of them pay late again. It's also the effect we know least about.
+- **On the Metrics page:** sliders for the three effects, the result with a range, each action's contribution, a sensitivity table and one fictional year. It's labelled "A simulation, not evidence", as a warning rather than a red error so it isn't mistaken for a self-check failure. CLI: `python cli.py simulate` (writes `out/simulated_renewals.csv`).
+- 9 new tests (161 total). The suite now takes about 87 s, because the simulation tests rebuild the backtest instead of reading `out/`.

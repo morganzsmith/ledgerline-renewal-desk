@@ -46,6 +46,10 @@ Every run, for every renewal due in the next 90 days (98 on the data room's "tod
   doesn't change the action) **raised that to 0.76**, and 0.75 on held-out 2025–26 renewals.
 - **Still weak:** seat cuts (0.52), and churn before 2025, when there was no usage data. Disputes can't be
   measured, because ticket history covers only four months.
+- **Clean renewals: simulated, not shown.** On fictional renewals copied from 2025–26 profiles, the tool
+  lifts the clean share from 62% to 68% (+5.8 points) *if* its actions prevent 15–30% of the bad outcomes
+  they target. With zero effect it adds nothing. It needs about a 10% effect to add 3 points. Nearly all
+  of the gain comes from the finance note to late payers. Only a live rollout can show the real effect.
 - **Hours saved: about 9.3 a week (estimate).** That rests on assumed minutes per renewal, not timings. It
   falls below the 8-hour target if those minutes are about 1.4× too low.
 

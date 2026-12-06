@@ -299,3 +299,23 @@ def test_page_nav_is_a_segmented_control_that_cannot_be_emptied(at):
     nav.set_value("Review").run()
     at.sidebar.segmented_control(key="page").set_value(None).run()   # forced empty: stay on the last page
     assert not at.exception and at.header[0].value == "Review queue"
+
+
+def test_metrics_shows_simulation_labelled_not_evidence(tmp_path):
+    import shutil
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "out" / "backtest.csv").exists():
+        pytest.skip("no backtest.csv (run `python cli.py backtest`)")
+    a = signed_in()
+    a.sidebar.segmented_control(key="page").set_value("Metrics").run()
+    assert not a.exception
+    assert any("A simulation, not evidence" in w.value for w in a.warning)
+    assert not any("Self-check failed" in e.value for e in a.error)
+    labels = [m.label for m in a.metric]
+    assert "Clean with tool (simulated)" in labels and "Change" in labels
+    for k in ("late_finance_note", "late_finance_first", "churn_call_before_email"):
+        a.slider(key=f"sim_{k}").set_value(0.0)
+    a.run()
+    change = next(m for m in a.metric if m.label == "Change").value
+    assert change == "+0.0 points"

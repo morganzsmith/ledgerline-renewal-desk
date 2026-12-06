@@ -26,7 +26,7 @@ def flags(d) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest", "selfcheck"])
+    ap.add_argument("cmd", choices=["queue", "dossier", "draft", "brief", "backtest", "selfcheck", "simulate"])
     ap.add_argument("customer_id", nargs="?")
     ap.add_argument("--as-of")
     a = ap.parse_args()
@@ -42,6 +42,24 @@ def main():
                 print(f"     affects: {x.affects}\n     fix: {x.fix}")
         print(r.summary() + (" · SENDING WOULD BE SWITCHED OFF" if r.sending_blocked else ""))
         sys.exit(1 if r.failures else 0)
+    if a.cmd == "simulate":
+        import pandas as pd
+        from backtest.simulate import EFFECT_LABELS, simulate
+        from settings import ROOT
+        bt_path = ROOT / "out" / "backtest.csv"
+        if not bt_path.exists():
+            raise SystemExit("run `python cli.py backtest` first")
+        r = simulate(pd.read_csv(bt_path), cfg)
+        sm = r.summary()
+        print("SIMULATION OF FICTIONAL RENEWALS: NOT EVIDENCE. The result follows from the assumed effects.")
+        print(f"Calibration: simulated clean without tool {sm['calibration_sim']:.1%} vs historical {sm['calibration_hist']:.1%}")
+        print(f"Clean share without tool {sm['no_tool']:.1%} -> with tool {sm['with_tool']:.1%}: "
+              f"{sm['diff_points']:+.1f} points (90% of simulated years {sm['diff_p05']:+.1f} to {sm['diff_p95']:+.1f})")
+        for k, v in r.effects.items():
+            print(f"  assumed {EFFECT_LABELS[k]}: prevents {v:.0%} -> alone adds {r.contribution[k]:+.2f} points")
+        r.cohort.to_csv(ROOT / "out" / "simulated_renewals.csv", index=False)
+        print(f"one fictional year written to {ROOT / 'out' / 'simulated_renewals.csv'}")
+        return
     if a.cmd == "backtest":
         from backtest import run_backtest
         from backtest.report import write_outputs

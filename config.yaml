@@ -100,3 +100,18 @@ hours_saved:
 # Ongoing self-checks (selfcheck.py). Re-run at most this often while the app is in use, and on demand.
 selfcheck:
   interval_minutes: 5
+
+# Simulation of fictional live renewals (backtest/simulate.py). A SIMULATION, NOT EVIDENCE: the result
+# follows from the assumed effects below, which no data in the data room can confirm.
+simulation:
+  profile_years: [2025, 2026]     # fictional renewals are drawn from these years' renewal profiles
+  renewals_per_month: 35
+  months: 12
+  runs: 2000                      # simulated years
+  seed: 7
+  min_cell: 20                    # outcome-rate cells smaller than this fall back to the overall rate
+  # ASSUMED share of bad outcomes each tool action prevents (0 = the action does nothing).
+  effects:
+    late_finance_note: 0.20       # late payer: finance confirms billing contact + payment method before invoice
+    late_finance_first: 0.30      # overdue now: finance contacts first, offer held
+    churn_call_before_email: 0.15 # call account / unhappy after a price rise: AM calls with a prepared brief

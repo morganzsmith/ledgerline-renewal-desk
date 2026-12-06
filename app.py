@@ -195,6 +195,45 @@ def need_reviewer() -> bool:
     return True
 
 
+@st.cache_data(show_spinner="Simulating fictional renewals...")
+def _simulate(effects: tuple, n_rows: int):
+    from backtest.simulate import sensitivity, simulate
+    from settings import ROOT
+    bt = pd.read_csv(ROOT / "out" / "backtest.csv")
+    r = simulate(bt, CFG, effects=dict(effects))
+    return r.summary(), r.contribution, r.cohort, sensitivity(bt, CFG)
+
+
+def simulation_section(bt):
+    from backtest.simulate import EFFECT_LABELS
+    st.subheader("Simulation: fictional live renewals")
+    st.warning("**A simulation, not evidence.** Fictional renewals are copied from real 2025–26 renewal profiles, "
+             "and their outcomes are drawn from historical rates. Whether the tool helps depends entirely on the "
+             "*assumed* share of bad outcomes each action prevents, below. Nothing in the data room can confirm "
+             "those numbers. Only a live rollout can.")
+    cols = st.columns(len(CFG["simulation"]["effects"]))
+    eff = {}
+    for col, (k, v) in zip(cols, CFG["simulation"]["effects"].items()):
+        eff[k] = col.slider(f"{EFFECT_LABELS[k]}: share prevented", 0.0, 1.0, float(v), 0.05, key=f"sim_{k}")
+    sm, contrib, cohort, sens = _simulate(tuple(sorted(eff.items())), len(bt))
+    m = st.columns(3)
+    m[0].metric("Clean without tool (simulated)", f"{sm['no_tool']:.1%}",
+                f"history: {sm['calibration_hist']:.1%}", delta_color="off")
+    m[1].metric("Clean with tool (simulated)", f"{sm['with_tool']:.1%}")
+    m[2].metric("Change", f"{sm['diff_points']:+.1f} points",
+                f"90% of simulated years: {sm['diff_p05']:+.1f} to {sm['diff_p95']:+.1f}", delta_color="off")
+    st.caption(f"{CFG['simulation']['runs']} simulated years of {CFG['simulation']['renewals_per_month']} renewals a "
+               f"month. Each fictional renewal gets the same random draw with and without the tool, so the "
+               f"difference is the tool's assumed effect alone. Contribution of each action alone: "
+               + "; ".join(f"{EFFECT_LABELS[k]} {v:+.2f}" for k, v in contrib.items())
+               + ". Clean = renewed and not paid late; disputes are left out (no ticket history before Jul 2026). "
+               "Not modelled: any harm the tool could do.")
+    with st.expander("If the actions work better or worse than assumed"):
+        st.dataframe(sens, hide_index=True, width="stretch")
+    with st.expander("One fictional year of renewals (SIM- IDs, no customer details)"):
+        st.dataframe(cohort, hide_index=True, width="stretch")
+
+
 # ------------------------------------------------------------------ pages
 if page == "Renewal queue":
     st.header(f"Renewal queue: {len(W.dossiers)} renewals in the next {CFG['renewal_window_days']} days "
@@ -535,6 +574,7 @@ elif page == "Metrics":
         st.dataframe(s["signals"], hide_index=True, width="stretch")
         st.write("**Clean share and data coverage by year**")
         st.dataframe(s["by_year"], width="stretch")
+        simulation_section(bt)
         st.caption(f"Uplift check: of the {s['uplift']['renewed']} 2024-priced renewals that renewed, "
                    f"{s['uplift']['renewed_at_2025_list']} actually moved to the 2025 list price. "
                    "Full report: out/backtest_report.md")

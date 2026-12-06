@@ -79,6 +79,10 @@ Sign in as **maria.yardley@ledgerline.example**.
    (Stripe plan, seats, unit price, platform fee, invoice lines, effective date, who approved and when).
 7. **Metrics** shows the hours-saved estimate (change the minutes to see how it moves) and the backtest.
    Click **Run backtest** once (about 45 s), or run `python cli.py backtest` beforehand.
+   Below it, **Simulation: fictional live renewals** runs 2,000 fictional years of renewals copied from
+   2025–26 profiles, with and without the tool. Move the sliders (the *assumed* share of bad outcomes
+   each action prevents) to see how the clean-renewal rate responds. It's labelled a simulation, not
+   evidence. CLI: `python cli.py simulate`.
 8. **Settings** shows the self-checks (12/12 passing, with a Run now button) and every threshold, including
    the Growth call threshold (25 seats, a working rule).
 

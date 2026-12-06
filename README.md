@@ -39,7 +39,7 @@ in `config.yaml`. The "as of" date defaults to 2026-10-31, the data room's own "
 box in its filter area. It's one shared date: change it on any page (e.g. to 2025-06-01) and every page
 shows that date's renewal queue, built only from data known on that day.
 
-Tests: `pytest -q` (231 tests, about 95 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
+Tests: `pytest -q` (240 tests, about 105 s). Command line: `python cli.py queue`, `python cli.py dossier C1030`,
 `python cli.py draft C1002`, `python cli.py brief C1096`, `python cli.py selfcheck`, `python cli.py backtest`
 (writes `out/backtest.csv` and `out/backtest_report.md`).
 
@@ -112,6 +112,12 @@ Review state is kept in `out/` (gitignored). Delete it to reset the demo.
 - **Mock mode is forced,** whatever `config.yaml` says.
 - **Nothing is written into the app folder.** The backtest re-run button is turned off, and the
   committed results are shown instead.
+- **No help needed to get in.** The sign-in page lists the six demo accounts with the shared password
+  and a **Sign in as …** button for each (`docs/screenshots/hosted-sign-in.png`). The password form and
+  the "never enter a real password" warning stay.
+
+The first page after sign-in, hosted or not, opens with a collapsible **Start here** box: what the tool
+is, and the six-step tour below with real customer IDs (`docs/screenshots/start-here.png`).
 
 ## Self-checks
 

@@ -163,3 +163,71 @@ def test_hosted_session_writes_nothing_into_the_repo(hosted, monkeypatch):
     after = _repo_files()
     changed = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
     assert not changed, changed
+
+
+# ---- step 2: a stranger gets in with zero help ----
+
+PAGES = ["Renewal queue", "Ready to send", "Account", "Review", "Outbox", "Finance handoff", "Metrics", "Settings"]
+
+
+def test_demo_accounts_panel_only_when_hosted(monkeypatch):
+    monkeypatch.delenv("LEDGERLINE_HOSTED", raising=False)
+    a = AppTest.from_file("../app.py", default_timeout=120)
+    a.run()
+    assert not any(b.label.startswith("Sign in as") for b in a.button)
+    monkeypatch.setenv("LEDGERLINE_HOSTED", "1")
+    b = AppTest.from_file("../app.py", default_timeout=120)
+    b.run()
+    assert not b.exception
+    labels = [x.label for x in b.button if x.label.startswith("Sign in as")]
+    assert len(labels) == 6 and len(set(labels)) == 6, labels      # every button names one person
+    md = " ".join(m.value for m in b.markdown)
+    assert "renewals-demo" in md and md.count("@ledgerline.example") == 6
+    assert any("Never enter a real password" in w.value for w in b.warning)
+    assert b.text_input[0] is not None and b.text_input[1] is not None     # the form stays
+
+
+def test_password_form_still_works_when_hosted(hosted):
+    a = _signed_in("nadia.sinclair@ledgerline.example")
+    assert any("Nadia Sinclair" in m.value for m in a.sidebar.markdown)
+
+
+@pytest.mark.parametrize("i,name", [(0, "Maria Yardley"), (1, "Hannah Drummond"), (2, "Nadia Sinclair"),
+                                    (3, "Nadia Upton"), (4, "Daniel Banerjee"), (5, "Maya Lindqvist")])
+def test_one_click_sign_in_as_each_account_and_every_page_renders(hosted, i, name):
+    from auth import demo_accounts
+    assert demo_accounts()[i]["name"] == name
+    a = AppTest.from_file("../app.py", default_timeout=120)
+    a.run()
+    [b for b in a.button if b.key == f"demo_signin_{i}"][0].click().run()
+    assert not a.exception
+    assert any(name in m.value for m in a.sidebar.markdown), name
+    for page in PAGES:
+        _go(a, page)
+        assert not a.error or all("Too many" not in e.value for e in a.error), (name, page)
+
+
+def test_start_here_box_is_on_the_first_page_and_names_real_accounts(hosted):
+    import re
+
+    from world import load_world
+    a = _signed_in()
+    box = [e for e in a.expander if "Start here" in e.label]
+    assert len(box) == 1
+    text = "\n".join(m.value for m in box[0].markdown)
+    steps = re.findall(r"^\d+\. ", text, re.M)
+    assert len(steps) == 6, text
+    assert "Reset my demo" in " ".join(c.value for c in box[0].caption)
+    # Every account the tour names exists, under that name, in today's queue.
+    w = load_world(mode="mock")
+    named = re.findall(r"(C\d{4}) ([A-Z][^,.\n]*?)(?=, then|\.\*\*|$)", text, re.M)
+    assert {c for c, _ in named} == {"C1002", "C1030", "C1469", "C1096"}, named
+    for cid, name in named:
+        assert cid in w.dossiers, cid
+        assert w.dossiers[cid].name == name.strip(), (cid, name, w.dossiers[cid].name)
+    for cid in ("C1002", "C1030", "C1469", "C1096"):
+        assert cid in text
+    assert "10% off" in text
+    # Only on the first page.
+    _go(a, "Ready to send")
+    assert not [e for e in a.expander if "Start here" in e.label]

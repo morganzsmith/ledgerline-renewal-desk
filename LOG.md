@@ -430,3 +430,29 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - **Trade-off:** reloading the page starts a new session, so a visitor's approvals don't survive a
   refresh. That's acceptable for a demo, and the sidebar says so.
 - **Tests:** 224 → 231, all passing. Self-checks: 12/12.
+
+## 2026-12-06 — A stranger can get in with zero help (SHIP step 2)
+- **Hosted sign-in page.** The page now shows a **Demo accounts** panel:
+  - the six fictional accounts, each with role, work email and whether they can release a discount;
+  - the shared password, and a **Sign in as …** button for each account.
+  The buttons go through the real password check with the demo password (`auth.DEMO_PASSWORD`),
+  not a bypass, so a broken hash shows up as a failed sign-in. The password form and the "never
+  enter a real password" warning stay. Locally the page is unchanged.
+- **Start here.** A collapsible box on the first page after sign-in. It gives two sentences on what
+  the tool is, then the six-step tour:
+  1. the queue;
+  2. C1002;
+  3. C1030 and C1469;
+  4. C1096 with the "10% off" test;
+  5. the outbox and finance handoff;
+  6. Metrics and Settings.
+  A test checks that every customer ID and name it quotes matches today's data, so the tour can't
+  drift out of step with the data.
+- **Seen in a real browser** (hidden Chrome against a hosted server), which caught two problems the
+  app tests can't see:
+  - two buttons both said "Sign in as Nadia"; they now say "Nadia S." and "Nadia U.";
+  - the panel's top border hid under Streamlit's top bar.
+  Screenshots: `docs/screenshots/`.
+- **Tests:** each of the six accounts signs in with one click, and all eight pages render with no
+  exception; the password form still works when hosted; the panel shows only when hosted. 231 → 240,
+  all passing. Self-checks: 12/12.

@@ -23,6 +23,10 @@ from settings import ROOT
 ITERATIONS = 200_000
 MAX_FAILURES = 5
 LOCKOUT_SECONDS = 30
+# The shared demo password (published in the README and, on the hosted demo, on the sign-in page). The
+# accounts are fictional; this exists so a stranger can get in. It is checked against the stored hashes like
+# any other password, so the one-click buttons go through the real sign-in path.
+DEMO_PASSWORD = "renewals-demo"
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,12 @@ def _load(path: str) -> dict:
 
 def users(path: str | None = None) -> dict[str, dict]:
     return _load(path or str(ROOT / "auth_users.yaml"))
+
+
+def demo_accounts(path: str | None = None) -> list[dict]:
+    """The active demo accounts, for the hosted sign-in panel: email, name, title, can_release_discount."""
+    return [{"email": e, "name": u["name"], "title": u["title"], "can_release_discount": u["role"] == "approver"}
+            for e, u in users(path).items() if u.get("active", True)]
 
 
 def demo_user(email: str | None, path: str | None = None) -> User | None:

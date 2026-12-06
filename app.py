@@ -20,7 +20,7 @@ if os.environ.get("LEDGERLINE_HOSTED", "").strip().lower() in {"1", "true", "yes
 import pandas as pd
 import streamlit as st
 
-from auth import Throttle, authenticate, demo_user
+from auth import DEMO_PASSWORD, Throttle, authenticate, demo_accounts, demo_user
 from selfcheck import run_selfchecks
 from queue_filters import FLAG_ORDER, account_flags, any_flag, matches
 from draft.egress import live_calls_allowed
@@ -71,13 +71,52 @@ def get_world(as_of: str, mode: str):
 
 
 # ------------------------------------------------------------------ sign-in (demo)
+def _signed_in(user):
+    st.session_state["user"] = user
+    st.session_state.pop("signed_out", None)
+    st.rerun()
+
+
+def demo_accounts_panel():
+    """Hosted demo: the six fictional accounts, the shared password and a one-click sign-in for each."""
+    accounts = demo_accounts()
+    firsts = [a["name"].split()[0] for a in accounts]
+    st.write("")   # clear Streamlit's top bar so the box's top border shows
+    with st.container(border=True):
+        st.subheader("Demo accounts")
+        st.markdown(f"All six are fictional Ledgerline employees from the data room. They share the demo "
+                    f"password **`{DEMO_PASSWORD}`**. Or just click one:")
+        for i, acc in enumerate(accounts):
+            first, *rest = acc["name"].split()
+            # Two Nadias: add the surname initial where first names clash.
+            label = first if firsts.count(first) == 1 else f"{first} {rest[-1][0]}."
+            c1, c2 = st.columns([3, 2], vertical_alignment="center")
+            c1.markdown(f"**{acc['name']}**, {acc['title']}"
+                        + (" · *can release a discount*" if acc["can_release_discount"] else "")
+                        + f"  \n`{acc['email']}`")
+            if c2.button(f"Sign in as {label}", key=f"demo_signin_{i}", width="stretch",
+                         type="primary" if i == 0 else "secondary"):
+                user = authenticate(acc["email"], DEMO_PASSWORD)   # the real check, not a bypass
+                if user:
+                    _signed_in(user)
+                st.error("That demo account couldn't sign in. Check auth_users.yaml.")
+        st.caption("Start with an account manager (Maria). Sign in as Daniel or Maya to release a discount.")
+
+
 def sign_in_page():
-    _, mid, _ = st.columns([1, 1.2, 1])
-    with mid:
+    if HOSTED:
+        _, left, right, _ = st.columns([0.2, 1, 1.15, 0.2], gap="large")
+        with right:
+            demo_accounts_panel()
+    else:
+        _, left, _ = st.columns([1, 1.2, 1])
+    with left:
         st.title("Ledgerline Renewal Desk")
-        st.caption("Sign in with your Ledgerline work account.")
+        st.caption("Renewal preparation for Ledgerline's account managers. Sign in with your Ledgerline work "
+                   "account.")
         st.warning("**Demo sign-in.** The accounts are fictional Ledgerline employees from the data room. "
-                   "Never enter a real password here. Demo accounts are listed in the README.")
+                   "Never enter a real password here. "
+                   + ("The demo accounts are listed alongside." if HOSTED else "Demo accounts are listed in the README."))
         th = Throttle(st.session_state)
         wait = th.locked_for()
         with st.form("sign_in"):
@@ -90,9 +129,7 @@ def sign_in_page():
             user = authenticate(email, pw)
             if user:
                 th.success()
-                st.session_state["user"] = user
-                st.session_state.pop("signed_out", None)
-                st.rerun()
+                _signed_in(user)
             th.fail()
             if th.locked_for():
                 st.error(f"Too many failed attempts. Try again in {th.locked_for()} s.")
@@ -309,11 +346,44 @@ def simulation_section(bt):
         st.dataframe(cohort, hide_index=True, width="stretch")
 
 
+START_HERE_STEPS = [
+    ("Renewal queue", "Every renewal due in the next 90 days, highest risk first, with the next action and "
+                      "why a person is needed. Try searching `nadia dispute`."),
+    ("Ready to send → C1002 Quill + Ingram Architects", "A clean Growth renewal. Read the email (every number "
+                      "comes from code, not the AI) and click **Approve & send**."),
+    ("Account → C1030 Mercer & Banerjee LLP, then C1469 Kingsway Engineering Group", "C1030 is on **hold**: "
+                      "its overdue invoice is the one the customer disputed, so the tool says don't chase it. "
+                      "C1469 is **finance first**: a payment arrived but was never matched, so it's shown as "
+                      "*paid but unmatched*, not overdue."),
+    ("Review → C1096 Duarte Strategy", "Enterprise, ranked 3rd by ARR. See why a person is needed and open the "
+                      "**call prep brief**. Add \"We can offer 10% off.\" to the email and approve: it waits for "
+                      "Maya or Daniel instead of sending. Sign out and sign in as Daniel to release it."),
+    ("Outbox → Customer agreed, then Finance handoff", "Download the change sheet finance applies in Stripe by "
+                      "hand. The tool never writes to Stripe or HubSpot."),
+    ("Metrics and Settings", "The hours-saved estimate and the backtest of clean renewals (both labelled as "
+                      "what they are), the self-checks, and every threshold."),
+]
+
+
+def start_here():
+    with st.expander("**Start here**: what this is, and a 6-step tour", expanded=True, icon=":material/flag:"):
+        st.markdown("**Renewal Desk** prepares Ledgerline's renewals for account managers: for each renewal due "
+                    "in the next 90 days it builds a dossier, applies transparent rules, and drafts the email or a "
+                    "call-prep brief. Anything risky, large or unusual goes to a person; the tool never offers a "
+                    "discount, books a call or writes to Stripe or HubSpot.")
+        st.markdown("\n".join(f"{i}. **{t}.** {d}" for i, (t, d) in enumerate(START_HERE_STEPS, 1)))
+        st.caption("Pages are in the sidebar. All data is the fictional Ledgerline data room, as of "
+                   f"{CFG['default_as_of']}; the AI runs in mock mode."
+                   + (" Your approvals are private to this browser session; **Reset my demo** clears them."
+                      if HOSTED else "") + " Collapse this box with its header.")
+
+
 # ------------------------------------------------------------------ pages
 if page == "Renewal queue":
     df = queue_frame()
     page_header("Renewal queue", f"{len(W.dossiers)} renewals due in the next {CFG['renewal_window_days']} days, "
                                  f"as of {W.as_of}")
+    start_here()
     k = st.columns(5)
     k[0].metric("Renewals", len(df))
     k[1].metric("ARR up for renewal", money0(df.ARR.sum()))

@@ -5,6 +5,7 @@ import argparse
 import json
 
 from dossier import build_dossiers, renewal_queue
+from rules import assess
 from ingest import load_data_room
 from settings import load_config
 
@@ -35,11 +36,14 @@ def main():
         for am, items in renewal_queue(ds).items():
             print(f"\n## {am} ({len(items)})")
             for d in items:
+                a = assess(d, cfg)
                 print(f"  {d.renewal_date} {d.customer_id} {d.plan:<10} {d.seats:>3} seats "
-                      f"${d.arr:>9,.0f}  {flags(d)}")
+                      f"${d.arr:>9,.0f}  risk {a.risk_score:>3}  {a.next_action.value:<13} {flags(d)}")
     else:
         d = next(x for x in ds if x.customer_id == a.customer_id)
-        print(json.dumps(d.model_dump(mode="json"), indent=2))
+        a = assess(d, cfg)
+        print(json.dumps({"dossier": d.model_dump(mode="json"),
+                          "assessment": a.model_dump(mode="json")}, indent=2))
 
 
 if __name__ == "__main__":

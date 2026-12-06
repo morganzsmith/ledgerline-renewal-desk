@@ -35,3 +35,36 @@ ai:
 model:
   name: claude-sonnet-5-5
   max_tokens: 1200
+
+# Phase 2 rules. Every threshold and weight used by rules/ lives here.
+rules:
+  seat_use_high: 0.90          # > this: propose adding seats
+  seat_use_low: 0.60           # < this: seat-cut risk; offer to right-size
+  seat_use_very_low: 0.40
+  seat_add_headroom: 0.10      # proposed extra seats = max(1, ceil(seats * headroom))
+  right_size_target_use: 0.80  # right-size option = ceil(active_users / this), never below plan minimum
+  right_size_requires_review: true   # offering fewer seats lowers ARR, so a person signs off
+  usage_falling: -0.10         # 3-month change in active users at or below this = falling
+  logins_falling: -0.20
+  nps_detractor_max: 6
+  nps_passive_max: 8
+  nps_drop: -2                 # change of this much or worse = falling NPS
+  risk_band_medium: 25
+  risk_band_high: 50
+  # Risk points per driver (score capped at 100)
+  points:
+    escalation: 30
+    dispute: 25
+    overdue: 20
+    written_off_12m: 10
+    seat_use_low: 15
+    seat_use_very_low: 10
+    usage_falling: 10
+    logins_falling: 5
+    nps_detractor: 15
+    nps_passive: 5
+    nps_falling: 10
+    price_rise_and_unhappy: 15
+    last_renewal_seat_cut: 10
+    competitor_mention: 10
+    urgent_or_high_open_ticket: 5

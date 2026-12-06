@@ -56,3 +56,17 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 **Things to watch:**
 - Dropped industry, country and headcount from the payload. They would make prose more specific, but together they help re-identify an account. Revisit only if Legal approves.
 - Noted in DATA_FLOW.md: this build used an AI coding assistant on the fictional data room, and it read ticket text and names. That's acceptable for invented data, but the same workflow must not be run on real exports.
+
+## 2026-12-06 — Phase 2: rules + offer
+
+**Built:** `rules/engine.py` has 18 rules, each returning one `RuleHit` with a one-line reason and optionally risk points, a demanded action and a review reason. `rules/model.py` holds `Offer`, `Assessment` and `Action`. All thresholds and weights are in `config.yaml` → `rules:`. 9 new tests (52 total).
+- **Next action:** the most restrictive wins: hold > finance_first > call_review > review > send. Every review reason is kept, not just the winning one.
+- **No discount, by construction:** offer unit price = max(current effective price, 2025 list). The `Offer` type also refuses a price below list, or an ARR that isn't seats × price × 12 + fee. Tested on the live queue and on historical runs (2024-11-01, 2025-10-01), where 2024-priced accounts move up to list.
+- **Risk score:** points per driver, capped at 100. Bands: low < 25 ≤ medium < 50 ≤ high. The weights are judgement, not fitted; Phase 5 backtests them.
+
+**Result on 2026-10-31 (98 renewals):** send 36, call_review 30, review 20, hold 7, finance_first 5. Risk: low 62, medium 25, high 11. No medium- or high-risk account lands in "send".
+
+**Things that look wrong or need a decision:**
+- **The right-size rule is aggressive.** 37 of 98 accounts have seat use under 60% and get a right-size option. That's $259,584 ARR (12.5% of the window's $2.08M) if every one accepted. 18 accounts are in review *only* because of it, which eats into hours saved. Renewal loss reasons back the rule up: "Low adoption" is the top reason for lost renewals (49 of 112). Raised with the project lead.
+- **All 6 "disputes" in today's window are solved tickets** from the last 90 days. None is open. "Dispute → hold" then holds C1096 (top-3 account) over a solved refund request for a mistaken upgrade. Raised with the project lead.
+- **C1185 Oakfield Creative** (Growth, 13 seats, 2 active users): right-size can only go down to the Growth minimum of 12 seats, which saves the customer almost nothing. The rule never goes below plan minimum; whether to suggest a move to Core is a person's call. The tool doesn't propose plan changes.

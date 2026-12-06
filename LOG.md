@@ -12,3 +12,11 @@ Running log of what we tried, what the tool got wrong on real records, and what 
 - Dead end: competitor mentions from `reviews.csv` per account. Reviews are anonymous, so there's no join.
 - Gap: no escalation field in tickets. Tickets cover only Jul–Oct 2026, so a dispute signal can't be backtested before then.
 - Full detail: `notes/data_map.md`.
+
+### Decisions after Phase 0 review (agreed with the project lead)
+- Default `as_of` = **2026-10-31** (the data room's "today"). Configurable.
+- **Open escalation** = an open or pending ticket that mentions legal action, a regulator, a chargeback, cancellation or termination, or contains "escalat", or has priority `urgent`. Detected locally; follows the SLA policy's Head-of-Support rule.
+- **Dispute detector** scans tickets in category `Billing` **and uncategorised tickets**. This deliberately goes beyond CLAUDE.md's "category billing", because 23% of tickets are untagged.
+- **Backtest** covers all renewals from 2023 to Oct 2026. Each renewal is scored only on signals that existed 90 days before it, and coverage is reported by period. Disputes are measured only where ticket history exists (Jul 2026 on).
+- Top-50 tie at the cutoff: tied accounts are included (so the group can be 51).
+- Competitor mentions: from the `competitor` field on opportunities plus a local ticket keyword scan. Reviews can't be joined to accounts.
